@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор интеллект-карт — демонстрационный макет</title>
+<meta name="claude:search" content="Демонстрационный макет лендинга «Генератор интеллект-карт». Можно выбрать пример или вставить текст и увидеть заготовленную интеллект-карту, сворачивать ветки, переключать светлую и тёмную тему. Данные никуда не отправляются. Деловой минималистичный стиль, русский язык.">
+<meta name="description" content="Демонстрационный макет: заметки и отчёты превращаются в интеллект-карту. Данные не отправляются.">
+<style>
+:root{
+  --bg:#f7f8fa;--surface:#fff;--text:#1a1f2b;--muted:#4b5565;--line:#d5d9e0;
+  --accent:#1d4ed8;--accent-text:#fff;--accent-soft:#e6edff;
+  --b1:#1d4ed8;--b2:#0f766e;--b3:#b45309;--b4:#a21caf;
+  --err:#b42318;--focus:#1d4ed8;
+}
+[data-theme="dark"]{
+  --bg:#0f141c;--surface:#171e29;--text:#e8ecf3;--muted:#aab4c3;--line:#303a4a;
+  --accent:#7aa2ff;--accent-text:#0b1220;--accent-soft:#1d2a47;
+  --b1:#7aa2ff;--b2:#4fd1c0;--b3:#f5b24a;--b4:#e58bf0;
+  --err:#ff8f85;--focus:#9db9ff;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em}
+h1{font-size:clamp(1.9rem,5vw,3rem)}
+h2{font-size:clamp(1.5rem,3.5vw,2rem)}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+section{padding:56px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:10px 20px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-text);font:inherit;font-weight:600;cursor:pointer;text-decoration:none;transition:filter .2s,transform .1s}
+.btn:hover{filter:brightness(1.1)}
+.btn:active{transform:translateY(1px)}
+.btn.sec{background:transparent;color:var(--accent)}
+.btn.sec:hover{background:var(--accent-soft);filter:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+header.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.logo{font-weight:700;margin-right:auto;display:flex;align-items:center;gap:8px}
+.logo i{width:28px;height:28px;border-radius:8px;background:var(--accent);display:inline-block}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a.link{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--text);text-decoration:none;border-radius:8px}
+nav a.link:hover{background:var(--accent-soft)}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.note{color:var(--muted);font-size:.95rem}
+.ba{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.ba .t{font-size:.9rem;color:var(--muted);line-height:1.45}
+.ba .arrow{font-size:1.5rem;color:var(--accent)}
+.ba figcaption{grid-column:1/-1;font-size:.9rem;color:var(--muted)}
+.ba svg{width:100%;height:auto}
+.demo{background:var(--surface);border-block:1px solid var(--line)}
+.banner{background:var(--accent-soft);border:1px solid var(--accent);border-radius:8px;padding:12px 16px;margin-bottom:20px;font-weight:600;max-width:none}
+label{display:block;font-weight:600;margin-bottom:6px}
+textarea{width:100%;min-height:180px;padding:12px;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;resize:vertical}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;cursor:pointer}
+.chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.count{margin-left:auto;color:var(--muted);font-size:.9rem}
+.count.over{color:var(--err);font-weight:600}
+.msg{min-height:1.5em;margin:8px 0;max-width:none}
+.msg.err{color:var(--err);font-weight:600}
+.result{margin-top:20px}
+.result.in{animation:rise .2s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.edge.enter,.node.enter{animation:fade .18s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+html.rv .reveal{opacity:0;transform:translateY(12px);transition:opacity .25s ease-out,transform .25s ease-out}
+html.rv .reveal.shown{opacity:1;transform:none}
+@media (min-width:641px){nav a.link[aria-current]{background:var(--accent-soft);box-shadow:inset 0 -2px 0 var(--accent)}}
+.mapbox{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px;touch-action:pan-x pan-y pinch-zoom}
+.mapbox svg{display:block;font:14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.node{cursor:pointer}
+.node rect{fill:var(--surface);stroke:var(--c,var(--line));stroke-width:2}
+.node.root rect{fill:var(--accent);stroke:var(--accent)}
+.node text{fill:var(--text)}
+.node.root text{fill:var(--accent-text);font-weight:700}
+.node:hover rect{stroke-width:3}
+.node.sel rect{stroke:var(--text);stroke-width:3;stroke-dasharray:6 3}
+.node:focus-visible{outline:none}
+.node:focus-visible rect{stroke:var(--focus);stroke-width:4}
+.node .tog{fill:var(--c);font-weight:700}
+.edge{fill:none;stroke:var(--c);stroke-width:2;opacity:.8}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:0;list-style:none;margin:0 0 12px;counter-reset:s}
+.steps li,.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.steps li::before{counter-increment:s;content:counter(s);display:inline-flex;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-text);align-items:center;justify-content:center;font-weight:700;margin-bottom:8px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card h3{font-size:1.1rem}
+.card p{margin:0}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+summary{cursor:pointer;padding:12px 16px;min-height:44px;font-weight:600;display:flex;align-items:center}
+details p{padding:0 16px;margin:0 0 12px}
+.final{text-align:center}
+.final p{margin-inline:auto}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:.95rem}
+footer p{margin:0 0 4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:820px){
+  .hero,.steps{grid-template-columns:1fr}
+  .cards{grid-template-columns:1fr 1fr}
+  section{padding:40px 0}
+}
+.menu-btn{display:none}
+.tools{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.tools .row{margin:8px 0}
+.tools input[type=text]{flex:1 1 220px;min-width:0;min-height:44px;padding:8px 12px;font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.tools input[aria-invalid="true"]{border-color:var(--err);border-width:2px}
+.tools .grp{font-size:.9rem;color:var(--muted);margin:12px 0 0;font-weight:600}
+.demo-tag{display:inline-flex;align-items:center;min-height:32px;padding:2px 12px;border:1px dashed var(--accent);border-radius:16px;font-size:.9rem;font-weight:600;color:var(--text);background:var(--accent-soft)}
+textarea[aria-invalid="true"]{border-color:var(--err);border-width:2px}
+.totop{position:fixed;right:16px;bottom:16px;z-index:6;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;font-size:1.3rem;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
+.totop.show{opacity:1;visibility:visible;transform:none}
+@media (max-width:640px){
+  html{scroll-padding-top:68px}
+  html.js .menu-btn{display:inline-flex}
+  html.js header.top .wrap{flex-wrap:wrap}
+  html.js nav{display:none;flex-direction:column;align-items:stretch;width:100%;flex-basis:100%;padding:8px 0 4px}
+  html.js nav.open{display:flex}
+  html.js nav a.link{min-height:48px}
+  html.js nav .btn{width:100%}
+  html.js nav #theme .sr{position:static;width:auto;height:auto;clip:auto;overflow:visible;margin-right:8px}
+}
+@media (max-width:520px){.cards{grid-template-columns:1fr}.ba{grid-template-columns:1fr}.ba .arrow{transform:rotate(90deg);justify-self:center}.count{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#top" style="color:inherit;text-decoration:none"><i aria-hidden="true"></i>Название</a>
+    <button class="btn sec menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainNav">Меню</button>
+    <nav aria-label="Основная навигация" id="mainNav">
+      <a class="link" href="#how">Как это работает</a>
+      <a class="link" href="#faq">Вопросы</a>
+      <button class="btn sec" id="theme" type="button" aria-pressed="false"><span class="sr" id="themeLabel">Тема: светлая</span><span aria-hidden="true" id="themeIcon">☀</span></button>
+      <a class="btn" href="#demo" data-goto-demo>Попробовать</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section>
+  <div class="wrap hero">
+    <div>
+      <h1>Заметки и отчёты в карту за полминуты</h1>
+      <p>Вставьте заметки встречи, план или текст отчёта и получите интеллект-карту, которую можно править. Без регистрации.</p>
+      <div class="cta">
+        <a class="btn" href="#demo" data-goto-demo>Попробовать на примере</a>
+        <a href="#how">Как это работает</a>
+      </div>
+      <p class="note">Сейчас это демонстрация: страница показывает заготовленные примеры.</p>
+    </div>
+    <figure class="ba" style="margin:0">
+      <div class="t">Запуск продукта в марте. Нужны лендинг и тест цены. Каналы: почта и партнёры. Риск — сроки подрядчика.</div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <svg viewBox="0 0 180 120" role="img" aria-label="Схема карты: центр «Запуск» и три ветки">
+        <g fill="none" stroke-width="2"><path d="M70 60 C 90 60 90 25 110 25" stroke="var(--b1)"/><path d="M70 60 H110" stroke="var(--b2)"/><path d="M70 60 C 90 60 90 95 110 95" stroke="var(--b3)"/></g>
+        <rect x="6" y="46" width="64" height="28" rx="6" fill="var(--accent)"/>
+        <text x="38" y="65" text-anchor="middle" font-size="12" fill="var(--accent-text)" font-weight="700">Запуск</text>
+        <rect x="110" y="12" width="64" height="26" rx="6" fill="var(--surface)" stroke="var(--b1)" stroke-width="2"/><text x="142" y="29" text-anchor="middle" font-size="11" fill="var(--text)">Задачи</text>
+        <rect x="110" y="47" width="64" height="26" rx="6" fill="var(--surface)" stroke="var(--b2)" stroke-width="2"/><text x="142" y="64" text-anchor="middle" font-size="11" fill="var(--text)">Каналы</text>
+        <rect x="110" y="82" width="64" height="26" rx="6" fill="var(--surface)" stroke="var(--b3)" stroke-width="2"/><text x="142" y="99" text-anchor="middle" font-size="11" fill="var(--text)">Риски</text>
+      </svg>
+      <figcaption>Пример</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="demo" id="demo" aria-labelledby="demoTitle">
+  <div class="wrap">
+    <h2 id="demoTitle" tabindex="-1">Попробуйте на своих материалах</h2>
+    <p class="banner">Демо. Ваш текст никуда не отправляется и не сохраняется. Готовые карты заготовлены заранее, свою можно собрать вручную.</p>
+    <form id="form" novalidate>
+      <label for="src">Текст материала</label>
+      <textarea id="src" name="src" placeholder="Вставьте текст или выберите пример ниже" aria-describedby="count msg" aria-invalid="false"></textarea>
+      <div class="chips" role="group" aria-label="Примеры"></div>
+      <div class="row">
+        <button class="btn" type="submit">Показать карту</button>
+        <button class="btn sec" type="button" id="clear">Очистить</button>
+        <button class="btn sec" type="button" id="blank">Собрать карту самому</button>
+        <span class="demo-tag">Демо: данные не отправлены</span>
+        <span class="count" id="count">0 / 5000</span>
+      </div>
+      <p class="msg" id="msg" role="status" aria-live="polite" aria-atomic="true"></p>
+    </form>
+    <div class="result" id="result" hidden>
+      <p class="note" id="mapCap">Пример карты. Узлы можно сворачивать и разворачивать, а ниже — править.</p>
+      <div class="mapbox" id="mapbox"></div>
+      <div class="tools" id="tools">
+        <form id="nodeForm" novalidate>
+          <label for="nodeText">Выбранный узел (нажмите на узел карты, чтобы выбрать)</label>
+          <div class="row">
+            <input type="text" id="nodeText" maxlength="80" autocomplete="off" aria-describedby="editMsg" aria-invalid="false">
+            <button class="btn" type="submit">Переименовать</button>
+          </div>
+        </form>
+        <p class="grp" id="g1">Добавить</p>
+        <div class="row" role="group" aria-labelledby="g1">
+          <button class="btn sec" type="button" id="addChild">Ветка внутрь</button>
+          <button class="btn sec" type="button" id="addSib">Узел рядом</button>
+        </div>
+        <p class="grp" id="g2">Перестроить</p>
+        <div class="row" role="group" aria-labelledby="g2">
+          <button class="btn sec" type="button" id="mvUp">Поднять ↑</button>
+          <button class="btn sec" type="button" id="mvDown">Опустить ↓</button>
+          <button class="btn sec" type="button" id="mvOut">Вынести ←</button>
+          <button class="btn sec" type="button" id="mvIn">Вложить →</button>
+        </div>
+        <div class="row">
+          <button class="btn sec" type="button" id="del">Удалить узел</button>
+          <button class="btn sec" type="button" id="undo">Отменить</button>
+        </div>
+        <p class="msg" id="editMsg" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+      <div class="row"><button class="btn" type="button" id="png">Скачать PNG</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Как это работает</h2>
+    <ol class="steps">
+      <li><h3>Вставьте текст</h3><p>Заметки, отчёт или план.</p></li>
+      <li><h3>Получите карту</h3><p>Главная мысль в центре, ветки вокруг.</p></li>
+      <li><h3>Поправьте и скачайте</h3><p>Переименуйте узел, уберите лишнее, сохраните как картинку.</p></li>
+    </ol>
+    <p class="note">Так будет работать сервис. Сейчас страница показывает демо.</p>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2>Что получаете</h2>
+    <div class="cards">
+      <div class="card"><h3>Карту, а не картинку</h3><p>Узлы можно править.</p></div>
+      <div class="card"><h3>Экспорт на виду</h3><p>Кнопка скачивания сразу рядом с результатом.</p></div>
+      <div class="card"><h3>Русский интерфейс</h3><p>Все подписи и кнопки на русском.</p></div>
+      <div class="card"><h3>Светлая и тёмная тема</h3><p>Удобно при долгой работе.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="demo" id="privacy">
+  <div class="wrap">
+    <h2>Что с вашими данными</h2>
+    <p>Это демо. Страница не отправляет ваш текст и не хранит его, поэтому рабочие документы можно вставлять без опасений. Полная политика приватности появится вместе с сервисом.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Вопросы</h2>
+    <details><summary>Это уже работает?</summary><p>Нет, это демонстрационный макет. Карты на странице заготовлены заранее.</p></details>
+    <details><summary>Куда уходит мой текст?</summary><p>Никуда. В демо он остаётся в вашем браузере.</p></details>
+    <details><summary>Сколько это будет стоить?</summary><p>Условия ещё не утверждены. Мы не будем обещать цифры, пока не посчитали.</p></details>
+    <details><summary>Можно ли править карту?</summary><p>Да. Выберите узел и добавьте ветку, переименуйте, переставьте или удалите его; последнее действие можно отменить. Карта живёт только в открытой вкладке: при обновлении страницы она исчезнет, сохранения пока нет.</p></details>
+    <details><summary>Можно ли будет работать вместе?</summary><p>Совместная работа и ссылка «только просмотр» пока не утверждены. Скажем, когда решим.</p></details>
+  </div>
+</section>
+
+<section class="final demo">
+  <div class="wrap">
+    <h2>Хотите увидеть карту из своих материалов?</h2>
+    <p>Пока это демо. Попробуйте на примере.</p>
+    <a class="btn" href="#demo" data-goto-demo>Вернуться к демо</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Демонстрационный макет. Сервис не работает, данные не собираются.</p>
+    <p>© 2026</p>
+  </div>
+</footer>
+
+<button class="btn totop" id="toTop" type="button" aria-label="Наверх" title="Наверх"><span aria-hidden="true">↑</span></button>
+<script>
+(function(){
+'use strict';
+document.documentElement.classList.add('js');
+var LIMIT=5000;
+// Данные примеров. Все вымышленные.
+var EX=[
+{id:'swot',chip:'SWOT нового продукта',
+ text:'Продукт: сервис подписки на обеды для офисов.\nСильные стороны: свой повар, быстрая доставка, понятное меню.\nСлабые стороны: мало отзывов, зависимость от одного поставщика.\nВозможности: корпоративные договоры, второй район города.\nУгрозы: рост цен на продукты, новые конкуренты.',
+ tree:{t:'SWOT нового продукта',c:[
+  {t:'Сильные стороны',c:[{t:'Свой повар'},{t:'Быстрая доставка'},{t:'Понятное меню'}]},
+  {t:'Слабые стороны',c:[{t:'Мало отзывов'},{t:'Один поставщик'}]},
+  {t:'Возможности',c:[{t:'Корпоративные договоры'},{t:'Второй район города'}]},
+  {t:'Угрозы',c:[{t:'Рост цен на продукты'},{t:'Новые конкуренты'}]}]}},
+{id:'funnel',chip:'Каналы и воронка продаж',
+ text:'Воронка: показ, заявка, звонок, договор.\nКаналы: рассылка, партнёры, контекстная реклама.\nКонтент-план: два кейса в месяц, один вебинар.\nКонкуренты: сравнить цены и условия пробного периода.',
+ tree:{t:'Каналы и воронка',c:[
+  {t:'Воронка',c:[{t:'Показ'},{t:'Заявка'},{t:'Звонок'},{t:'Договор'}]},
+  {t:'Каналы',c:[{t:'Рассылка'},{t:'Партнёры'},{t:'Контекстная реклама'}]},
+  {t:'Контент-план',c:[{t:'Два кейса в месяц'},{t:'Один вебинар'}]},
+  {t:'Конкуренты',c:[{t:'Цены'},{t:'Условия пробного периода'}]}]}},
+{id:'report',chip:'Выводы из отчёта',
+ text:'Исследование клиентов, 120 интервью (условный пример).\nВывод 1: клиенты ценят скорость больше цены.\nВывод 2: путь до первой покупки слишком длинный.\nГипотезы: сократить анкету, добавить пример на первом экране.\nОграничения: выборка из одного города.',
+ tree:{t:'Выводы из отчёта',c:[
+  {t:'Вывод 1',c:[{t:'Скорость важнее цены'}]},
+  {t:'Вывод 2',c:[{t:'Долгий путь до первой покупки'}]},
+  {t:'Гипотезы',c:[{t:'Сократить анкету'},{t:'Пример на первом экране'}]},
+  {t:'Ограничения',c:[{t:'Выборка из одного города'}]}]}},
+{id:'budget',chip:'Бюджет на квартал',
+ text:'Бюджет на квартал (условные данные).\nДоходы: подписки, разовые проекты.\nРасходы: зарплаты, аренда, реклама, сервисы.\nДопущения: рост подписок без скачков, курс без изменений.\nРиски: задержка оплат, потеря ключевого клиента.',
+ tree:{t:'Бюджет на квартал',c:[
+  {t:'Доходы',c:[{t:'Подписки'},{t:'Разовые проекты'}]},
+  {t:'Расходы',c:[{t:'Зарплаты'},{t:'Аренда'},{t:'Реклама'},{t:'Сервисы'}]},
+  {t:'Допущения',c:[{t:'Рост подписок без скачков'},{t:'Стабильный курс'}]},
+  {t:'Риски',c:[{t:'Задержка оплат'},{t:'Потеря ключевого клиента'}]}]}}
+];
+
+var $=function(i){return document.getElementById(i)};
+var src=$('src'),msg=$('msg'),count=$('count'),result=$('result'),mapbox=$('mapbox'),cap=$('mapCap');
+var NS='http://www.w3.org/2000/svg';
+var cur=null; // текущее дерево с состоянием open
+
+// ---- тема (не сохраняется) ----
+var root=document.documentElement;
+function setTheme(t){
+  root.setAttribute('data-theme',t);
+  $('themeLabel').textContent='Тема: '+(t==='dark'?'тёмная':'светлая');
+  $('themeIcon').textContent=t==='dark'?'☾':'☀';
+  $('theme').setAttribute('aria-pressed',String(t==='dark'));
+}
+setTheme(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+$('theme').addEventListener('click',function(){setTheme(root.getAttribute('data-theme')==='dark'?'light':'dark')});
+
+// ---- прокрутка к демо ----
+document.querySelectorAll('[data-goto-demo]').forEach(function(a){
+  a.addEventListener('click',function(e){
+    e.preventDefault();
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('demo').scrollIntoView({behavior:reduce?'auto':'smooth'});
+    $('demoTitle').focus({preventScroll:true});
+  });
+});
+
+// ---- чипы ----
+var chips=document.querySelector('.chips');
+EX.forEach(function(e,i){
+  var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=e.chip;
+  b.addEventListener('click',function(){src.value=e.text;updCount();hideResult();setMsg('');});
+  chips.appendChild(b);
+});
+
+function setMsg(t,err){msg.textContent=t;msg.className='msg'+(err?' err':'');src.setAttribute('aria-invalid',err?'true':'false')}
+function hideResult(){result.hidden=true;mapbox.textContent='';cur=null;custom=false;undo=[]}
+function updCount(){
+  var n=src.value.length;count.textContent=n+' / '+LIMIT;
+  count.className='count'+(n>LIMIT?' over':'');
+  if(n>LIMIT)setMsg('Текст длиннее '+LIMIT+' символов. В демо это не мешает, но в сервисе будет лимит.',true);
+  else if(msg.dataset.over){setMsg('')}
+  msg.dataset.over=n>LIMIT?'1':'';
+}
+src.addEventListener('input',function(){updCount();if(src.getAttribute('aria-invalid')==='true'&&src.value.length<=LIMIT&&norm(src.value))setMsg('')});
+$('clear').addEventListener('click',function(){src.value='';updCount();hideResult();setMsg('');src.focus()});
+
+function norm(s){return s.replace(/\s+/g,' ').trim()}
+$('form').addEventListener('submit',function(e){
+  e.preventDefault();
+  var v=src.value;
+  if(!norm(v)){hideResult();setMsg('Вставьте текст или выберите пример',true);src.focus();return}
+  var hit=null;EX.forEach(function(x){if(norm(x.text)===norm(v))hit=x});
+  var over=v.length>LIMIT;
+  var note='';
+  if(!hit){hit=EX[0];note='В демо карта заготовлена заранее и не зависит от вашего текста. Ваш текст не обрабатывался и никуда не отправлялся.'}
+  if(over)note=(note?note+' ':'')+'Текст длиннее '+LIMIT+' символов.';
+  build(hit);
+  setMsg(note,over);
+  msg.dataset.over=over?'1':'';
+});
+
+// ---- карта (данные только в памяти страницы) ----
+var uidN=0,sel=null,undo=[],custom=false,MAXN=200,NEWT='Новая мысль';
+function mk(t){return{t:t,c:[],open:true,uid:++uidN}}
+function clone(n,d){var o=mk(n.t);o.open=d<1;(n.c||[]).forEach(function(k){o.c.push(clone(k,d+1))});return o}
+function snap(n){return{t:n.t,open:n.open,uid:n.uid,c:n.c.map(snap)}}
+function unsnap(n){return{t:n.t,open:n.open,uid:n.uid,c:n.c.map(unsnap)}}
+function reindex(n,d,br,par){n.depth=d;n.br=br;n.par=par||null;n.c.forEach(function(k,i){reindex(k,d+1,d===0?i%4:br,n)})}
+function findN(n,u){if(n.uid===u)return n;for(var i=0;i<n.c.length;i++){var r=findN(n.c[i],u);if(r)return r}return null}
+function countN(n){var c=1;n.c.forEach(function(k){c+=countN(k)});return c}
+var CAP0=cap.textContent;
+function capText(){cap.textContent=custom?'Ваша карта. Она хранится только в этой вкладке и пропадёт при обновлении страницы. Скачайте PNG, чтобы сохранить.':CAP0}
+function show(tree){
+  cur=tree;reindex(cur,0,0);sel=cur.uid;undo=[];
+  draw.prev=null;result.hidden=false;result.classList.remove('in');void result.offsetWidth;result.classList.add('in');
+  capText();setEditMsg('');draw();
+}
+function build(ex){custom=false;show(clone(ex.tree,0))}
+function buildBlank(){
+  custom=true;var r=mk('Главная мысль');show(r);
+  setEditMsg('Пустая карта создана. Введите название главной мысли и нажмите Enter, затем добавляйте ветки.');
+  $('nodeText').focus();$('nodeText').select();
+}
+
+var editMsg=$('editMsg'),nodeText=$('nodeText');
+function setEditMsg(t,err){editMsg.textContent=t;editMsg.className='msg'+(err?' err':'');nodeText.setAttribute('aria-invalid',err?'true':'false')}
+function selNode(){return cur&&findN(cur,sel)}
+function updTools(){
+  var n=selNode();if(!n)return;
+  nodeText.value=n.t;
+  var p=n.par,i=p?p.c.indexOf(n):-1;
+  $('addSib').disabled=!p;$('del').disabled=!p;
+  $('mvUp').disabled=!(p&&i>0);$('mvDown').disabled=!(p&&i<p.c.length-1);
+  $('mvOut').disabled=!(p&&p.par);$('mvIn').disabled=!(p&&i>0);
+  $('undo').disabled=!undo.length;
+}
+function edit(fn){
+  undo.push({tree:snap(cur),sel:sel,custom:custom});if(undo.length>50)undo.shift();
+  fn();custom=true;capText();reindex(cur,0,0);draw.focus=null;draw();
+}
+function select(u){sel=u;updTools()}
+function rename(){
+  var n=selNode();if(!n)return;
+  var v=nodeText.value.replace(/\s+/g,' ').trim();
+  if(!v){setEditMsg('Название не может быть пустым.',true);nodeText.focus();return}
+  if(v===n.t)return;
+  edit(function(){n.t=v});updTools();setEditMsg('Узел переименован: «'+v+'».');
+}
+$('nodeForm').addEventListener('submit',function(e){e.preventDefault();rename()});
+nodeText.addEventListener('change',function(){if(nodeText.value.trim())rename()});
+nodeText.addEventListener('input',function(){if(nodeText.getAttribute('aria-invalid')==='true'&&nodeText.value.trim())setEditMsg('')});
+function addNode(asChild){
+  var n=selNode();if(!n)return;
+  if(countN(cur)>=MAXN){setEditMsg('Достигнут предел демо: '+MAXN+' узлов.',true);return}
+  var k=mk(NEWT);
+  edit(function(){
+    if(asChild){n.open=true;n.c.push(k)}else{var p=n.par;p.c.splice(p.c.indexOf(n)+1,0,k)}
+    sel=k.uid;
+  });
+  updTools();setEditMsg('Добавлен узел «'+NEWT+'». Введите название и нажмите Enter.');
+  nodeText.focus();nodeText.select();
+}
+$('addChild').addEventListener('click',function(){addNode(true)});
+$('addSib').addEventListener('click',function(){addNode(false)});
+function moveBtn(id,fn,msg){
+  $(id).addEventListener('click',function(){
+    var n=selNode();if(!n||!n.par)return;
+    var ok=false;edit(function(){ok=fn(n,n.par,n.par.c.indexOf(n))!==false});
+    updTools();setEditMsg(ok?'«'+n.t+'»: '+msg+'.':'');
+  });
+}
+moveBtn('mvUp',function(n,p,i){if(i<1)return false;p.c.splice(i,1);p.c.splice(i-1,0,n)},'поднят среди соседей');
+moveBtn('mvDown',function(n,p,i){if(i>=p.c.length-1)return false;p.c.splice(i,1);p.c.splice(i+1,0,n)},'опущен среди соседей');
+moveBtn('mvOut',function(n,p,i){if(!p.par)return false;p.c.splice(i,1);var g=p.par;g.c.splice(g.c.indexOf(p)+1,0,n)},'вынесен на уровень выше');
+moveBtn('mvIn',function(n,p,i){if(i<1)return false;var q=p.c[i-1];p.c.splice(i,1);q.open=true;q.c.push(n)},'вложен в верхнего соседа');
+$('del').addEventListener('click',function(){
+  var n=selNode();if(!n||!n.par)return;
+  var p=n.par,cnt=countN(n)-1;
+  edit(function(){p.c.splice(p.c.indexOf(n),1);sel=p.uid});
+  updTools();
+  setEditMsg('Удалён узел «'+n.t+'»'+(cnt?' и ещё '+cnt+' вложенных':'')+'. Можно нажать «Отменить».');
+  draw.focus=sel;draw();
+});
+$('undo').addEventListener('click',function(){
+  var u=undo.pop();if(!u)return;
+  cur=unsnap(u.tree);custom=u.custom;sel=u.sel;reindex(cur,0,0);capText();draw.focus=sel;draw();updTools();
+  setEditMsg('Последнее действие отменено.');
+});
+$('blank').addEventListener('click',buildBlank);
+
+var mctx=document.createElement('canvas').getContext('2d');
+function wrap(t){
+  mctx.font='14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+  var w=t.split(' '),lines=[],l='';
+  w.forEach(function(x){var tr=l?l+' '+x:x;if(l&&tr.length>22){lines.push(l);l=x}else l=tr});
+  if(l)lines.push(l);
+  var mw=0;lines.forEach(function(s){mw=Math.max(mw,mctx.measureText(s).width)});
+  return{lines:lines,w:Math.ceil(mw)+28+((t&&true)?0:0)};
+}
+// корень по центру-слева, ветки вправо
+function draw(){
+  reindex(cur,0,0);updTools();
+  var GX=44,GY=12,PAD=12,nodes=[],edges=[];
+  var ycur=0;
+  function measure(n){var m=wrap(n.t);n.lines=m.lines;n.w=m.w+(n.c.length?20:0);n.h=n.lines.length*18+16;(n.open?n.c:[]).forEach(measure)}
+  measure(cur);
+  var colW=[];
+  (function cw(n,d){colW[d]=Math.max(colW[d]||0,n.w);if(n.open)n.c.forEach(function(k){cw(k,d+1)})})(cur,0);
+  var colX=[PAD];for(var i=1;i<colW.length;i++)colX[i]=colX[i-1]+colW[i-1]+GX;
+  function lay(n,d){
+    n.x=colX[d];
+    var kids=n.open?n.c:[];
+    if(!kids.length){n.y=ycur+n.h/2;ycur+=n.h+GY;}
+    else{kids.forEach(function(k){lay(k,d+1)});n.y=(kids[0].y+kids[kids.length-1].y)/2}
+    nodes.push(n);
+    kids.forEach(function(k){edges.push([n,k])});
+  }
+  lay(cur,0);
+  var W=colX[colX.length-1]+colW[colW.length-1]+PAD,H=ycur-GY+PAD*2;
+  nodes.forEach(function(n){n.y+=PAD});
+  var prev=draw.prev,seen={};nodes.forEach(function(n){seen[n.uid]=1});draw.prev=seen;
+  var svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.setAttribute('role','group');svg.setAttribute('aria-label','Интеллект-карта: '+cur.t);
+  function cvar(n){return n.depth===0?'var(--accent)':'var(--b'+(n.br+1)+')'}
+  edges.forEach(function(e){
+    var a=e[0],b=e[1],x1=a.x+a.w,x2=b.x,mx=(x1+x2)/2;
+    var p=document.createElementNS(NS,'path');p.setAttribute('class','edge');
+    p.setAttribute('d','M'+x1+' '+a.y+' C'+mx+' '+a.y+' '+mx+' '+b.y+' '+x2+' '+b.y);
+    p.style.setProperty('--c',cvar(b));if(prev&&!prev[b.uid])p.setAttribute('class','edge enter');svg.appendChild(p);
+  });
+  var focusKey=draw.focus;var toFocus=null;
+  nodes.forEach(function(n){
+    var g=document.createElementNS(NS,'g');
+    g.setAttribute('class','node'+(n.depth===0?' root':'')+(n.uid===sel?' sel':'')+(prev&&!prev[n.uid]?' enter':''));g.style.setProperty('--c',cvar(n));
+    g.setAttribute('transform','translate('+n.x+' '+(n.y-n.h/2)+')');
+    g.setAttribute('tabindex','0');
+    g.setAttribute('role','button');
+    if(n.c.length){g.setAttribute('aria-expanded',String(n.open))}
+    if(n.uid===sel)g.setAttribute('aria-current','true');
+    g.setAttribute('aria-label',n.t+(n.c.length?(n.open?', свернуть':', развернуть'):', выбрать')+(n.uid===sel?', выбран':''));
+    var r=document.createElementNS(NS,'rect');r.setAttribute('width',n.w);r.setAttribute('height',n.h);r.setAttribute('rx',8);g.appendChild(r);
+    n.lines.forEach(function(s,i){
+      var t=document.createElementNS(NS,'text');t.setAttribute('x',14);t.setAttribute('y',8+14+i*18-2);t.textContent=s;g.appendChild(t)});
+    if(n.c.length){var tg=document.createElementNS(NS,'text');tg.setAttribute('class','tog');tg.setAttribute('x',n.w-16);tg.setAttribute('y',n.h/2+5);tg.textContent=n.open?'−':'+';tg.setAttribute('aria-hidden','true');g.appendChild(tg)}
+    function toggle(){if(n.c.length)n.open=!n.open;sel=n.uid;draw.focus=n.uid;draw()}
+    g.addEventListener('click',toggle);
+    g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
+    if(focusKey&&focusKey===n.uid)toFocus=g;
+    svg.appendChild(g);
+  });
+  mapbox.textContent='';mapbox.appendChild(svg);
+  if(toFocus){toFocus.focus();}
+  draw.focus=null;
+}
+
+// ---- PNG ----
+$('png').addEventListener('click',function(){
+  var svg=mapbox.querySelector('svg');if(!svg)return;
+  var cs=getComputedStyle(root);
+  var clonedSvg=svg.cloneNode(true);
+  // подставляем реальные цвета: внешние CSS-переменные в изображении недоступны
+  var vars=['--bg','--surface','--text','--line','--accent','--accent-text','--b1','--b2','--b3','--b4'];
+  var css=':root{'+vars.map(function(v){return v+':'+cs.getPropertyValue(v).trim()}).join(';')+'}'+
+   'svg{font:14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}'+
+   '.node rect{fill:var(--surface);stroke:var(--c);stroke-width:2}.node.root rect{fill:var(--accent);stroke:var(--accent)}'+
+   '.node text{fill:var(--text)}.node.root text{fill:var(--accent-text);font-weight:700}.node .tog{fill:var(--c);font-weight:700}'+
+   '.edge{fill:none;stroke:var(--c);stroke-width:2;opacity:.8}';
+  var st=document.createElementNS(NS,'style');st.textContent=css;clonedSvg.insertBefore(st,clonedSvg.firstChild);
+  clonedSvg.setAttribute('xmlns',NS);
+  var W=+svg.getAttribute('width'),H=+svg.getAttribute('height'),S=2;
+  var bg=document.createElementNS(NS,'rect');bg.setAttribute('width',W);bg.setAttribute('height',H);bg.setAttribute('fill',cs.getPropertyValue('--bg').trim());
+  clonedSvg.insertBefore(bg,st.nextSibling);
+  var xml=new XMLSerializer().serializeToString(clonedSvg);
+  var img=new Image();
+  img.onload=function(){
+    var cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;
+    var c=cv.getContext('2d');c.scale(S,S);c.drawImage(img,0,0,W,H);
+    cv.toBlob(function(b){
+      if(!b){setMsg('Не удалось создать PNG в этом браузере.',true);return}
+      var u=URL.createObjectURL(b),a=document.createElement('a');
+      a.href=u;a.download='intellekt-karta.png';document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(u)},1000);
+    },'image/png');
+  };
+  img.onerror=function(){setMsg('Не удалось создать PNG в этом браузере.',true)};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+});
+updCount();
+
+// ---- мобильное меню ----
+var nav=$('mainNav'),mb=$('menuBtn');
+function menu(open,back){
+  nav.classList.toggle('open',open);
+  mb.setAttribute('aria-expanded',String(open));
+  mb.textContent=open?'Закрыть':'Меню';
+  if(!open&&back)mb.focus();
+}
+mb.addEventListener('click',function(){menu(!nav.classList.contains('open'))});
+nav.addEventListener('click',function(e){
+  if(e.target.closest('a'))menu(false);
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&nav.classList.contains('open')){menu(false,true)}
+});
+document.addEventListener('click',function(e){
+  if(nav.classList.contains('open')&&!e.target.closest('header.top'))menu(false);
+});
+matchMedia('(min-width:641px)').addEventListener('change',function(m){if(m.matches)menu(false)});
+
+// ---- кнопка «наверх» ----
+var tt=$('toTop');
+function tick(){tt.classList.toggle('show',window.scrollY>window.innerHeight*0.8)}
+window.addEventListener('scroll',tick,{passive:true});tick();
+tt.addEventListener('click',function(){
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+  var l=document.querySelector('.logo');l.focus({preventScroll:true});
+});
+
+// ---- плавное появление секций и текущий раздел в шапке ----
+var calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if('IntersectionObserver' in window){
+  if(!calm){
+    var items=[].slice.call(document.querySelectorAll('#how .wrap,#faq .wrap,#how+section .wrap'));
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add('shown');io.unobserve(e.target)}})},{rootMargin:'0px 0px -10% 0px'});
+    root.classList.add('rv');
+    items.forEach(function(el){el.classList.add('reveal');io.observe(el)});
+  }
+  var links={};
+  document.querySelectorAll('nav a.link').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+  var so=new IntersectionObserver(function(es){es.forEach(function(e){
+    var a=links[e.target.id];if(!a)return;
+    if(e.isIntersecting)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');
+  })},{rootMargin:'-40% 0px -50% 0px'});
+  Object.keys(links).forEach(function(id){var el=$(id);if(el)so.observe(el)});
+}
+})();
+</script>
+</body>
+</html>
