@@ -1061,6 +1061,17 @@ $('cMd').addEventListener('click', function () { copy(mdOf(), 'Markdown'); });
 $('cJson').addEventListener('click', function () { jsonOf(false).then(function (s) { copy(s, 'JSON'); }); });
 $('xShare').addEventListener('click', function () { try { navigator.share({ title: S.map.title, text: mdOf() }).catch(function () {}); } catch (e) {} });
 
+// ---------- установка на рабочий стол ----------
+var installEvt = null;
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('btnInstall').hidden = true;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; });
+window.addEventListener('appinstalled', function () { installEvt = null; $('btnInstall').hidden = true; toast('Значок установлен'); });
+$('btnInstall').addEventListener('click', function () {
+  // если браузер умеет ставить сам, показываем его окно; иначе инструкцию
+  if (!installEvt) { openDlg($('dlgInstall')); return; }
+  var ev = installEvt; installEvt = null; ev.prompt();
+});
+
 // ---------- тема ----------
 function setTheme(t, persist) {
   root.setAttribute('data-theme', t);

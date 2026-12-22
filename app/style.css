@@ -122,8 +122,10 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
 @media (max-width:560px){
   .top{gap:6px}
   #btnMaps{order:-2}
-  .title{order:-1;flex:1 1 calc(100% - 110px)}
+  .title{order:-1;flex:1 1 calc(100% - 132px)}
   .top .btn.sec:not(.ic):not(.zv){padding:8px 10px}
+  #btnInstall{order:-1}
+  #btnInstall .txt{display:none}
   /* масштаб переезжает на холст, чтобы шапка занимала два ряда */
   .top .zoom{position:fixed;right:8px;bottom:calc(var(--barh,160px) + 8px);z-index:10;box-shadow:var(--shadow)}
 }

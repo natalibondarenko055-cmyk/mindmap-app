@@ -21,6 +21,7 @@
   <symbol id="i-both" viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4M18 8l4 4-4 4"/></symbol>
   <symbol id="i-rot" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3.5v5h-5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></symbol>
 </svg>
 
@@ -38,6 +39,7 @@
     <button class="btn sec ic" id="zIn" type="button" aria-label="Увеличить" title="Увеличить">+</button>
   </div>
   <button class="btn sec" id="btnFind" type="button" title="Найти узел или файл (Ctrl+F)">Найти</button>
+  <button class="btn sec" id="btnInstall" type="button" aria-label="Установить значок приложения на рабочий стол или экран телефона" title="Значок на рабочий стол"><svg class="i" aria-hidden="true"><use href="#i-install"/></svg><span class="txt">Установить</span></button>
   <button class="btn sec" id="btnExport" type="button">Экспорт</button>
   <button class="btn sec ic" id="btnHelp" type="button" aria-label="Подсказки и горячие клавиши" title="Подсказки">?</button>
   <button class="btn sec ic" id="btnTheme" type="button" aria-pressed="false"><span class="sr" id="themeLabel">Тема: светлая</span><span aria-hidden="true" id="themeIcon">☀</span></button>
@@ -113,6 +115,19 @@
   <input id="findSrc" class="find" type="search" autocomplete="off">
   <p class="msg" id="findMsg" role="status" aria-live="polite"></p>
   <ul class="hits" id="findList"></ul>
+</dialog>
+
+<dialog id="dlgInstall" aria-labelledby="hInst">
+  <form method="dialog" class="dh"><h2 id="hInst">Значок на рабочий стол</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
+  <p class="note">Откройте эту страницу на том устройстве, где нужен значок, и сделайте так:</p>
+  <ul class="help">
+    <li><b>Компьютер, Chrome или Яндекс Браузер:</b> значок установки в правой части адресной строки или меню браузера → пункт «Установить».</li>
+    <li><b>Компьютер, Edge:</b> меню «…» → «Приложения» → «Установить этот сайт как приложение».</li>
+    <li><b>Mac, Safari:</b> меню «Файл» → «Добавить в Dock».</li>
+    <li><b>Android, Chrome:</b> меню «⋮» → «Добавить на главный экран».</li>
+    <li><b>iPhone и iPad, Safari:</b> кнопка «Поделиться» → «На экран „Домой“».</li>
+  </ul>
+  <p class="note">Карты, созданные в браузере, на iPhone и в Safari на Mac могут не появиться в установленном приложении. Перенесите их через «Экспорт → Скачать JSON».</p>
 </dialog>
 
 <dialog id="dlgFiles" aria-labelledby="hFiles">
