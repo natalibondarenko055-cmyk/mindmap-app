@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Интеллект-карты — приложение</title>
-<meta name="claude:search" content="Приложение для создания интеллект-карт. Можно собрать карту вручную или из структурированного текста, править узлы, сворачивать ветки, сохранять несколько карт на устройстве и экспортировать в PNG, SVG, Markdown и JSON. Светлая и тёмная темы, работает без интернета, mind map editor.">
-<meta name="description" content="Приложение для интеллект-карт: правка, сохранение на устройстве, экспорт. Данные не отправляются.">
+<meta name="claude:search" content="Приложение для создания интеллект-карт. Несколько деревьев мысли на одной странице, направление ветвей (вправо, влево, в обе стороны, вниз, вверх), вложения файлов к узлам, ручной ввод или структурированный текст, сворачивание веток, несколько карт на устройстве, экспорт в PNG, SVG, Markdown и JSON. Светлая и тёмная темы, работает без интернета, mind map editor.">
+<meta name="description" content="Приложение для интеллект-карт: несколько деревьев на одной странице, направление ветвей, файлы в узлах, сохранение на устройстве, экспорт. Данные не отправляются.">
 <meta name="theme-color" content="#1d4ed8">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -13,6 +13,18 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-both" viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4M18 8l4 4-4 4"/></symbol>
+  <symbol id="i-rot" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3.5v5h-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></symbol>
+</svg>
+
 <header class="top">
   <button class="btn sec" id="btnMaps" type="button">Карты</button>
   <label class="sr" for="mapTitle">Название карты</label>
@@ -33,22 +45,38 @@
 
 <main id="canvas" aria-label="Холст интеллект-карты" tabindex="-1"></main>
 
-<section class="bar" id="bar" aria-label="Правка выбранного узла">
+<section class="bar" id="bar" aria-label="Правка выбранного узла и дерева">
   <div class="bar-in">
     <label class="sr" for="nodeText">Текст выбранного узла</label>
     <div class="fld">
       <input id="nodeText" type="text" maxlength="120" autocomplete="off" placeholder="Текст узла" aria-describedby="status">
-      <button class="btn sec" id="copyNode" type="button" aria-label="Копировать текст узла" title="Копировать текст узла">⧉ Копировать</button>
+      <button class="btn sec" id="copyNode" type="button" aria-label="Копировать текст узла" title="Копировать текст узла">Копировать</button>
     </div>
-    <div class="acts">
+    <div class="acts" role="group" aria-label="Узел">
       <button class="btn" id="addChild" type="button">+ Ветка</button>
       <button class="btn sec" id="addSib" type="button">+ Рядом</button>
       <button class="btn sec ic" id="mvUp" type="button" aria-label="Поднять среди соседей" title="Поднять">↑</button>
       <button class="btn sec ic" id="mvDown" type="button" aria-label="Опустить среди соседей" title="Опустить">↓</button>
-      <button class="btn sec ic" id="mvOut" type="button" aria-label="Вынести на уровень выше" title="Вынести на уровень выше">←</button>
+      <button class="btn sec ic" id="mvOut" type="button" aria-label="Вынести на уровень выше (ветку первого уровня — в отдельное дерево)" title="Вынести на уровень выше">←</button>
       <button class="btn sec ic" id="mvIn" type="button" aria-label="Вложить в верхнего соседа" title="Вложить в верхнего соседа">→</button>
       <button class="btn sec" id="btnFold" type="button">Свернуть</button>
+      <button class="btn sec" id="btnFiles" type="button" title="Файлы, прикреплённые к узлу"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg><span id="filesLbl">Файлы</span></button>
       <button class="btn sec danger" id="del" type="button">Удалить</button>
+    </div>
+    <div class="acts tree" role="group" aria-label="Дерево">
+      <button class="btn" id="addTree" type="button" title="Добавить на эту страницу ещё одно дерево мысли"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Дерево</button>
+      <span class="lbl" id="dirLbl">Ветви</span>
+      <div class="seg" role="group" aria-labelledby="dirLbl">
+        <button class="btn sec ic" type="button" data-dir="right" aria-pressed="false" aria-label="Ветви вправо" title="Вправо"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
+        <button class="btn sec ic" type="button" data-dir="left" aria-pressed="false" aria-label="Ветви влево" title="Влево"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
+        <button class="btn sec ic" type="button" data-dir="both" aria-pressed="false" aria-label="Ветви в обе стороны" title="В обе стороны"><svg class="i" aria-hidden="true"><use href="#i-both"/></svg></button>
+        <button class="btn sec ic" type="button" data-dir="down" aria-pressed="false" aria-label="Ветви вниз" title="Вниз"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
+        <button class="btn sec ic" type="button" data-dir="up" aria-pressed="false" aria-label="Ветви вверх" title="Вверх"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></button>
+      </div>
+      <button class="btn sec" id="btnRot" type="button" title="Повернуть дерево на 90° по часовой стрелке"><svg class="i" aria-hidden="true"><use href="#i-rot"/></svg>Повернуть</button>
+      <button class="btn sec" id="btnSide" type="button" title="Перенести ветку на другую сторону от центра" hidden><svg class="i" aria-hidden="true"><use href="#i-flip"/></svg>Сторона</button>
+      <span class="lbl" id="colLbl">Цвет</span>
+      <div class="sw" id="sw" role="group" aria-labelledby="colLbl"></div>
     </div>
   </div>
   <p class="status" id="status" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -74,9 +102,23 @@
   <textarea id="textSrc" rows="10" placeholder="Запуск продукта&#10;  Задачи: лендинг, тест цены&#10;  Каналы: почта, партнёры&#10;  Риски: сроки подрядчика" aria-describedby="textMsg" aria-invalid="false"></textarea>
   <p class="msg" id="textMsg" role="status" aria-live="polite"></p>
   <div class="row">
-    <button class="btn" id="textGo" type="button">Построить карту</button>
+    <button class="btn" id="textGo" type="button">Новая карта</button>
+    <button class="btn sec" id="textAdd" type="button">Добавить деревом на текущую карту</button>
     <button class="btn sec" id="textSample" type="button">Вставить пример</button>
   </div>
+</dialog>
+
+<dialog id="dlgFiles" aria-labelledby="hFiles">
+  <form method="dialog" class="dh"><h2 id="hFiles">Файлы узла</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
+  <p class="note">Узел: <strong id="filesFor"></strong></p>
+  <div class="row">
+    <button class="btn" id="fileAdd" type="button">Прикрепить файлы…</button>
+    <input type="file" id="fileAttach" multiple hidden>
+  </div>
+  <p class="msg" id="fileMsg" role="status" aria-live="polite"></p>
+  <ul class="files" id="fileList"></ul>
+  <p class="note" id="fileWarn" hidden>Хранилище файлов недоступно в этом режиме браузера: вложения пропадут при закрытии вкладки.</p>
+  <p class="note">До 10 файлов на узел, каждый до 25 МБ. Файлы хранятся только на этом устройстве. Их также можно перетащить прямо на узел. Скачанный JSON содержит вложения.</p>
 </dialog>
 
 <dialog id="dlgExport" aria-labelledby="hExp">
@@ -93,15 +135,18 @@
     <button class="btn sec" id="xShare" type="button" hidden>Поделиться текстом</button>
   </div>
   <p class="msg" id="expMsg" role="status" aria-live="polite"></p>
-  <p class="note">JSON можно открыть в приложении позже («Карты → Открыть файл JSON»). Если браузер не скачивает файл, используйте кнопки «Копировать».</p>
+  <p class="note">JSON можно открыть в приложении позже («Карты → Открыть файл JSON»). Файл JSON содержит прикреплённые файлы, а скопированный JSON — только их названия. Если браузер не скачивает файл, используйте кнопки «Копировать».</p>
 </dialog>
 
 <dialog id="dlgHelp" aria-labelledby="hHelp">
   <form method="dialog" class="dh"><h2 id="hHelp">Подсказки</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
   <ul class="help">
-    <li>Нажмите на узел, чтобы выбрать его; значок «−» / «+» справа сворачивает ветку.</li>
+    <li>Нажмите на узел, чтобы выбрать его; значок «−» / «+» справа сворачивает ветку. Пустое место на холсте можно тянуть мышью.</li>
     <li>Текст выбранного узла меняется в поле внизу. Новые узлы создаются кнопками «+ Ветка» и «+ Рядом».</li>
-    <li>Стрелки на клавиатуре — переход между узлами. <kbd>Enter</kbd> — узел рядом, <kbd>Ctrl+Enter</kbd> или <kbd>Insert</kbd> — ветка внутрь, <kbd>F2</kbd> — переименовать, <kbd>Пробел</kbd> — свернуть/развернуть, <kbd>Delete</kbd> — удалить.</li>
+    <li><b>Несколько деревьев.</b> Кнопка «Дерево» добавляет на страницу новое дерево мысли. Центральный узел можно перетащить; с клавиатуры — <kbd>Alt</kbd>+стрелки. Ветку первого уровня кнопка «←» выносит в отдельное дерево, а «→» у корня вкладывает дерево в верхнее.</li>
+    <li><b>Направление ветвей</b> задаётся для каждого дерева: вправо, влево, в обе стороны, вниз, вверх. «Повернуть» крутит дерево на 90°. В режиме «в обе стороны» кнопка «Сторона» переносит ветку на другую сторону.</li>
+    <li><b>Файлы.</b> Кнопка «Файлы» прикрепляет документы и картинки к узлу. Файл можно перетащить на узел. У узла с вложениями есть значок скрепки.</li>
+    <li>Стрелки на клавиатуре — переход по карте в направлении ветвей. <kbd>Enter</kbd> — узел рядом, <kbd>Ctrl+Enter</kbd> или <kbd>Insert</kbd> — ветка внутрь, <kbd>F2</kbd> — переименовать, <kbd>Пробел</kbd> — свернуть/развернуть, <kbd>Delete</kbd> — удалить.</li>
     <li><kbd>Ctrl+Z</kbd> — отменить, <kbd>Ctrl+Y</kbd> или <kbd>Ctrl+Shift+Z</kbd> — вернуть. Колёсико с <kbd>Ctrl</kbd> и щипок двумя пальцами меняют масштаб.</li>
     <li>Карты сохраняются автоматически на этом устройстве. Резервная копия — экспорт в JSON.</li>
   </ul>
