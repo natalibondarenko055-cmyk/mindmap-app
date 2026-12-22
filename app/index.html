@@ -21,7 +21,6 @@
   <symbol id="i-both" viewBox="0 0 24 24"><path d="M2 12h20M6 8l-4 4 4 4M18 8l4 4-4 4"/></symbol>
   <symbol id="i-rot" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3.5v5h-5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></symbol>
 </svg>
 
@@ -33,11 +32,12 @@
     <button class="btn sec ic" id="btnUndo" type="button" aria-label="Отменить" title="Отменить (Ctrl+Z)">↶</button>
     <button class="btn sec ic" id="btnRedo" type="button" aria-label="Вернуть" title="Вернуть (Ctrl+Y)">↷</button>
   </div>
-  <div class="grp" role="group" aria-label="Масштаб">
+  <div class="grp zoom" role="group" aria-label="Масштаб">
     <button class="btn sec ic" id="zOut" type="button" aria-label="Уменьшить" title="Уменьшить">−</button>
     <button class="btn sec zv" id="zFit" type="button" aria-label="Вписать карту в экран" title="Вписать в экран">100%</button>
     <button class="btn sec ic" id="zIn" type="button" aria-label="Увеличить" title="Увеличить">+</button>
   </div>
+  <button class="btn sec" id="btnFind" type="button" title="Найти узел или файл (Ctrl+F)">Найти</button>
   <button class="btn sec" id="btnExport" type="button">Экспорт</button>
   <button class="btn sec ic" id="btnHelp" type="button" aria-label="Подсказки и горячие клавиши" title="Подсказки">?</button>
   <button class="btn sec ic" id="btnTheme" type="button" aria-pressed="false"><span class="sr" id="themeLabel">Тема: светлая</span><span aria-hidden="true" id="themeIcon">☀</span></button>
@@ -65,7 +65,7 @@
     </div>
     <div class="acts tree" role="group" aria-label="Дерево">
       <button class="btn" id="addTree" type="button" title="Добавить на эту страницу ещё одно дерево мысли"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Дерево</button>
-      <span class="lbl" id="dirLbl">Ветви</span>
+      <span class="lbl" id="dirLbl">Всё дерево</span>
       <div class="seg" role="group" aria-labelledby="dirLbl">
         <button class="btn sec ic" type="button" data-dir="right" aria-pressed="false" aria-label="Ветви вправо" title="Вправо"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         <button class="btn sec ic" type="button" data-dir="left" aria-pressed="false" aria-label="Ветви влево" title="Влево"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
@@ -74,7 +74,6 @@
         <button class="btn sec ic" type="button" data-dir="up" aria-pressed="false" aria-label="Ветви вверх" title="Вверх"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></button>
       </div>
       <button class="btn sec" id="btnRot" type="button" title="Повернуть дерево на 90° по часовой стрелке"><svg class="i" aria-hidden="true"><use href="#i-rot"/></svg>Повернуть</button>
-      <button class="btn sec" id="btnSide" type="button" title="Перенести ветку на другую сторону от центра" hidden><svg class="i" aria-hidden="true"><use href="#i-flip"/></svg>Сторона</button>
       <span class="lbl" id="colLbl">Цвет</span>
       <div class="sw" id="sw" role="group" aria-labelledby="colLbl"></div>
     </div>
@@ -106,6 +105,14 @@
     <button class="btn sec" id="textAdd" type="button">Добавить деревом на текущую карту</button>
     <button class="btn sec" id="textSample" type="button">Вставить пример</button>
   </div>
+</dialog>
+
+<dialog id="dlgFind" aria-labelledby="hFind">
+  <form method="dialog" class="dh"><h2 id="hFind">Поиск по карте</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
+  <label for="findSrc">Текст узла или название файла</label>
+  <input id="findSrc" class="find" type="search" autocomplete="off">
+  <p class="msg" id="findMsg" role="status" aria-live="polite"></p>
+  <ul class="hits" id="findList"></ul>
 </dialog>
 
 <dialog id="dlgFiles" aria-labelledby="hFiles">
@@ -144,8 +151,9 @@
     <li>Нажмите на узел, чтобы выбрать его; значок «−» / «+» справа сворачивает ветку. Пустое место на холсте можно тянуть мышью.</li>
     <li>Текст выбранного узла меняется в поле внизу. Новые узлы создаются кнопками «+ Ветка» и «+ Рядом».</li>
     <li><b>Несколько деревьев.</b> Кнопка «Дерево» добавляет на страницу новое дерево мысли. Центральный узел можно перетащить; с клавиатуры — <kbd>Alt</kbd>+стрелки. Ветку первого уровня кнопка «←» выносит в отдельное дерево, а «→» у корня вкладывает дерево в верхнее.</li>
-    <li><b>Направление ветвей</b> задаётся для каждого дерева: вправо, влево, в обе стороны, вниз, вверх. «Повернуть» крутит дерево на 90°. В режиме «в обе стороны» кнопка «Сторона» переносит ветку на другую сторону.</li>
-    <li><b>Файлы.</b> Кнопка «Файлы» прикрепляет документы и картинки к узлу. Файл можно перетащить на узел. У узла с вложениями есть значок скрепки.</li>
+    <li><b>Направление ветвей.</b> Выберите центральный узел, чтобы повернуть всё дерево: вправо, влево, в обе стороны, вниз, вверх. Выберите любую ветвь, чтобы направить только её: например, одну вверх, другую влево. «Повернуть» крутит выбранное на 90°.</li>
+    <li><b>Поиск</b> (<kbd>Ctrl+F</kbd>) ищет по тексту узлов и названиям файлов во всех деревьях.</li>
+    <li><b>Файлы.</b> Кнопка «Файлы» прикрепляет документы и картинки к узлу. Файл можно перетащить на узел или вставить из буфера (<kbd>Ctrl+V</kbd>). У узла с вложениями есть значок скрепки.</li>
     <li>Стрелки на клавиатуре — переход по карте в направлении ветвей. <kbd>Enter</kbd> — узел рядом, <kbd>Ctrl+Enter</kbd> или <kbd>Insert</kbd> — ветка внутрь, <kbd>F2</kbd> — переименовать, <kbd>Пробел</kbd> — свернуть/развернуть, <kbd>Delete</kbd> — удалить.</li>
     <li><kbd>Ctrl+Z</kbd> — отменить, <kbd>Ctrl+Y</kbd> или <kbd>Ctrl+Shift+Z</kbd> — вернуть. Колёсико с <kbd>Ctrl</kbd> и щипок двумя пальцами меняют масштаб.</li>
     <li>Карты сохраняются автоматически на этом устройстве. Резервная копия — экспорт в JSON.</li>

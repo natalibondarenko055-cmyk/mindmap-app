@@ -1,6 +1,6 @@
 // Интеллект-карты: автономное приложение. Без сервера, без внешних запросов.
 // Карта = несколько деревьев (roots) на одной странице. У корня дерева: dir (направление ветвей), x и y (положение).
-// У узла: t текст, c дети, o развёрнут, k цвет ветки (0-5), s сторона (±1, для режима «в обе стороны»), a вложения.
+// У узла: t текст, c дети, o развёрнут, k цвет ветки (0-5), s сторона (±1, для режима «в обе стороны»), d своё направление ветви первого уровня, a вложения.
 (function () {
 'use strict';
 
@@ -52,6 +52,18 @@ function isHz(dir) { return dir === 'right' || dir === 'left' || dir === 'both';
 function sideOf(r, k, i) {
   if (k.s === 1 || k.s === -1) return k.s;
   return i < Math.ceil(r.c.length / 2) ? 1 : -1;
+}
+// Направление ветви первого уровня: своё, иначе общее направление дерева
+function branchDir(r, k, i) {
+  if (k.d) return k.d;
+  var dir = dirOf(r);
+  return dir === 'both' ? (sideOf(r, k, i) === 1 ? 'right' : 'left') : dir;
+}
+// ветвь первого уровня, в которой лежит узел (для корня null)
+function branchOf(n) {
+  var e = S.ix[n.id]; if (!e.p) return null;
+  while (S.ix[e.n.id].d > 1) e = S.ix[e.p.id];
+  return e.n;
 }
 
 // ---------- сообщения ----------
@@ -146,6 +158,7 @@ function sanitize(n, budget, isRoot) {
   var o = { id: uid(), t: String(n.t == null ? '' : n.t).slice(0, MAX_LEN), c: [], o: n.o !== false };
   if (typeof n.k === 'number' && n.k >= 0 && n.k < 6 && n.k % 1 === 0) o.k = n.k;
   if (n.s === 1 || n.s === -1) o.s = n.s;
+  if (!isRoot && n.d !== 'both' && DIRS.indexOf(n.d) >= 0) o.d = n.d;
   if (isRoot) {
     if (DIRS.indexOf(n.dir) >= 0) o.dir = n.dir;
     var x = num(n.x, 0, 1e5), y = num(n.y, 0, 1e5);
@@ -255,11 +268,11 @@ function move(kind) {
     if (kind === 'down') { list.splice(i + 1, 0, n); msg = 'опущен'; }
     if (kind === 'out') {
       var g = S.ix[p.id].p;
-      if (g) { g.c.splice(g.c.indexOf(p) + 1, 0, n); msg = 'вынесен на уровень выше'; }
-      else { delete n.s; delete n.k; n.dir = dirOf(p); S.map.roots.splice(S.map.roots.indexOf(p) + 1, 0, n); msg = 'вынесен в отдельное дерево'; }
+      if (g) { delete n.d; g.c.splice(g.c.indexOf(p) + 1, 0, n); msg = 'вынесен на уровень выше'; }
+      else { n.dir = branchDir(p, n, i); delete n.s; delete n.k; delete n.d; S.map.roots.splice(S.map.roots.indexOf(p) + 1, 0, n); msg = 'вынесен в отдельное дерево'; }
     }
     if (kind === 'in') {
-      var q = list[i - 1]; q.o = true; q.c.push(n); msg = 'вложен в верхнего соседа';
+      var q = list[i - 1]; q.o = true; delete n.d; q.c.push(n); msg = 'вложен в верхнего соседа';
       if (!p) { delete n.dir; delete n.x; delete n.y; }
     }
   });
@@ -289,20 +302,28 @@ function selectNode(id, focus) {
 }
 function setDir(dir) {
   var n = cur(); if (!n) return;
-  var t = treeOf(n); if (dirOf(t) === dir) return;
-  mutate(function () { t.dir = dir; });
-  say('Ветви дерева «' + t.t + '»: ' + DIR_RU[dir] + '.');
+  var t = treeOf(n), b = branchOf(n);
+  if (b) {
+    if (dir === 'both' || branchDir(t, b, t.c.indexOf(b)) === dir) return;
+    mutate(function () { b.d = dir; });
+    say('Ветвь «' + b.t + '»: ' + DIR_RU[dir] + '. Остальные ветви не изменились.');
+  } else {
+    if (dirOf(t) === dir && !t.c.some(function (k) { return k.d; })) return;
+    mutate(function () { t.dir = dir; t.c.forEach(function (k) { delete k.d; }); });
+    say('Все ветви дерева «' + t.t + '»: ' + DIR_RU[dir] + '.');
+  }
 }
 function rotate() {
   var n = cur(); if (!n) return;
-  var order = ['right', 'down', 'left', 'up'], d = dirOf(treeOf(n)), i = order.indexOf(d);
-  setDir(order[(i + 1) % 4]);
-}
-function flipSide() {
-  var n = cur(), e = n && S.ix[n.id]; if (!e || e.d !== 1 || dirOf(e.t) !== 'both') return;
-  var side = sideOf(e.t, n, e.t.c.indexOf(n));
-  mutate(function () { n.s = -side; });
-  say('Ветка «' + n.t + '» перенесена ' + (side > 0 ? 'влево' : 'вправо') + '.');
+  var order = ['right', 'down', 'left', 'up'], t = treeOf(n), b = branchOf(n);
+  if (b) { setDir(order[(order.indexOf(branchDir(t, b, t.c.indexOf(b))) + 1) % 4]); return; }
+  // всё дерево: каждая ветвь со своим направлением тоже поворачивается на 90°
+  mutate(function () {
+    function next(d) { return order[(order.indexOf(d) + 1) % 4]; }
+    t.c.forEach(function (k) { if (k.d) k.d = next(k.d); });
+    t.dir = dirOf(t) === 'both' ? 'down' : next(dirOf(t));
+  });
+  say('Дерево «' + t.t + '» повёрнуто на 90°.');
 }
 function setColor(k) {
   var n = cur(), e = n && S.ix[n.id]; if (!e || !e.p) return;
@@ -383,61 +404,63 @@ function el(name, attrs) { var e = document.createElementNS(NS, name); for (var 
 // Раскладка одного дерева в его локальных координатах (корень в 0,0 по левому верхнему углу).
 // Ось «глубины» идёт от корня к листьям, ось «ширины» поперёк; для горизонтальных направлений глубина — X.
 function layoutTree(r) {
-  var dir = dirOf(r), hz = isHz(dir);
   function vis(n) { return n.o ? n.c : []; }
   (function measure(n) {
     var m = wrapText(n.t || ' ', n === r), att = n.a && n.a.length ? ATT_W : 0;
     Ly[n.id] = { L: m.lines, tw: m.w, att: att, W: m.w + 28 + (n.c.length ? 22 : 0) + att, H: m.lines.length * LH + 16 };
     vis(n).forEach(measure);
   })(r);
-  function stack(ks, E) {
-    var tot = -GB; ks.forEach(function (k) { tot += Ly[k.id].ext + GB; });
-    var o = (E - tot) / 2; ks.forEach(function (k) { var q = Ly[k.id]; q.off = o; o += q.ext + GB; });
-    return tot;
-  }
-  function total(ks) { var t = -GB; ks.forEach(function (k) { t += Ly[k.id].ext + GB; }); return t; }
-  function ext(n) {
-    var q = Ly[n.id], ks = vis(n); q.bs = hz ? q.H : q.W;
-    if (!ks.length) { q.ext = q.bs; q.cb = q.bs / 2; return; }
-    ks.forEach(ext);
-    q.ext = Math.max(q.bs, total(ks)); stack(ks, q.ext);
+  var rq = Ly[r.id], nodes = [r], edges = [];
+  var bb = { x0: 0, y0: 0, x1: rq.W, y1: rq.H };
+  rq.X = 0; rq.Y = 0; rq.sd = 1; rq.dir = dirOf(r);
+  var groups = { right: [], left: [], down: [], up: [] };
+  vis(r).forEach(function (k) { groups[branchDir(r, k, r.c.indexOf(k))].push(k); });
+  // сначала боковые группы, затем верхняя и нижняя: они отодвигаются, чтобы не наезжать на боковые
+  ['right', 'left', 'down', 'up'].forEach(function (dir) {
+    var ks = groups[dir]; if (!ks.length) return;
+    var hz = isHz(dir), sd = (dir === 'left' || dir === 'up') ? -1 : 1;
+    function total(a) { var t = -GB; a.forEach(function (k) { t += Ly[k.id].ext + GB; }); return t; }
+    function stack(a, E) { var o = (E - total(a)) / 2; a.forEach(function (k) { var q = Ly[k.id]; q.off = o; o += q.ext + GB; }); }
+    function ext(n) {
+      var q = Ly[n.id], c = vis(n); q.sd = sd; q.dir = dir; q.bs = hz ? q.H : q.W;
+      if (!c.length) { q.ext = q.bs; q.cb = q.bs / 2; return; }
+      c.forEach(ext);
+      q.ext = Math.max(q.bs, total(c)); stack(c, q.ext);
+      var f = Ly[c[0].id], l = Ly[c[c.length - 1].id];
+      q.cb = Math.min(Math.max(((f.off + f.cb) + (l.off + l.cb)) / 2, q.bs / 2), q.ext - q.bs / 2);
+    }
+    ks.forEach(ext); stack(ks, total(ks));
+    var lv = [];
+    (function w(a, d) { a.forEach(function (k) { var q = Ly[k.id]; q.d = d; lv[d] = Math.max(lv[d] || 0, hz ? q.W : q.H); w(vis(k), d + 1); }); })(ks, 0);
+    var st = [0]; for (var i = 1; i < lv.length; i++) st[i] = st[i - 1] + lv[i - 1] + GD;
     var f = Ly[ks[0].id], l = Ly[ks[ks.length - 1].id];
-    q.cb = Math.min(Math.max(((f.off + f.cb) + (l.off + l.cb)) / 2, q.bs / 2), q.ext - q.bs / 2);
-  }
-  function side(n, sd) { Ly[n.id].sd = sd; vis(n).forEach(function (k) { side(k, sd); }); }
-  var rq = Ly[r.id], rk = vis(r);
-  if (dir === 'both') {
-    rq.bs = rq.H; rq.sd = 1;
-    var gr = [], gl = [];
-    rk.forEach(function (k) { (sideOf(r, k, r.c.indexOf(k)) === 1 ? gr : gl).push(k); });
-    gr.forEach(function (k) { side(k, 1); }); gl.forEach(function (k) { side(k, -1); });
-    rk.forEach(ext);
-    var E = Math.max(rq.bs, gr.length ? total(gr) : 0, gl.length ? total(gl) : 0);
-    rq.ext = E; rq.cb = E / 2;
-    if (gr.length) stack(gr, E);
-    if (gl.length) stack(gl, E);
-  } else {
-    rq.sd = 1; var sd = (dir === 'left' || dir === 'up') ? -1 : 1;
-    rk.forEach(function (k) { side(k, sd); });
-    ext(r);
-  }
-  // уровни по глубине
-  var lv = [];
-  (function w(n, d) { var q = Ly[n.id]; q.d = d; lv[d] = Math.max(lv[d] || 0, hz ? q.W : q.H); vis(n).forEach(function (k) { w(k, d + 1); }); })(r, 0);
-  var st = [0]; for (var i = 1; i < lv.length; i++) st[i] = st[i - 1] + lv[i - 1] + GD;
-  var l0 = lv[0], nodes = [], edges = [], bb = { x0: 0, y0: 0, x1: 0, y1: 0 };
-  (function put(n, base) {
-    var q = Ly[n.id], ds = hz ? q.W : q.H, pos = q.sd > 0 ? st[q.d] : l0 - st[q.d] - ds, bc = base + q.cb;
-    if (hz) { q.X = pos; q.Y = bc - q.H / 2; } else { q.Y = pos; q.X = bc - q.W / 2; }
-    bb.x0 = Math.min(bb.x0, q.X); bb.y0 = Math.min(bb.y0, q.Y); bb.x1 = Math.max(bb.x1, q.X + q.W); bb.y1 = Math.max(bb.y1, q.Y + q.H);
-    nodes.push(n);
-    vis(n).forEach(function (k) { edges.push([n, k]); put(k, base + Ly[k.id].off); });
-  })(r, 0);
+    var shift = (hz ? rq.H : rq.W) / 2 - ((f.off + f.cb) + (l.off + l.cb)) / 2;
+    var start = sd > 0 ? (hz ? rq.W : rq.H) + GD : -GD; // ближний к корню край первого уровня
+    var placed = [];
+    ks.forEach(function walk(k) {
+      edges.push([r, k]);
+      (function put(n, base) {
+        var q = Ly[n.id], ds = hz ? q.W : q.H, pos = start + sd * st[q.d] - (sd > 0 ? 0 : ds), bc = base + q.cb;
+        if (hz) { q.X = pos; q.Y = bc - q.H / 2; } else { q.Y = pos; q.X = bc - q.W / 2; }
+        placed.push(q); nodes.push(n);
+        vis(n).forEach(function (c) { edges.push([n, c]); put(c, base + Ly[c.id].off); });
+      })(k, shift + Ly[k.id].off);
+    });
+    if (!hz) {
+      var x0 = Math.min.apply(null, placed.map(function (q) { return q.X; })), x1 = Math.max.apply(null, placed.map(function (q) { return q.X + q.W; })), push = 0;
+      nodes.forEach(function (n) {
+        var o = Ly[n.id]; if (n === r || isHz(o.dir) === false || o.X > x1 + GB || o.X + o.W < x0 - GB) return;
+        push = Math.max(push, sd > 0 ? o.Y + o.H + GD - start : start - (o.Y - GD));
+      });
+      placed.forEach(function (q) { q.Y += sd * push; });
+    }
+    placed.forEach(function (q) { bb.x0 = Math.min(bb.x0, q.X); bb.y0 = Math.min(bb.y0, q.Y); bb.x1 = Math.max(bb.x1, q.X + q.W); bb.y1 = Math.max(bb.y1, q.Y + q.H); });
+  });
   return { nodes: nodes, edges: edges, bb: bb };
 }
 
 function edgePath(a, b) {
-  var qa = Ly[a.id], qb = Ly[b.id], hz = isHz(dirOf(S.ix[a.id].t)), sd = qb.sd, x1, y1, x2, y2;
+  var qa = Ly[a.id], qb = Ly[b.id], hz = isHz(qb.dir), sd = qb.sd, x1, y1, x2, y2;
   if (hz) {
     x1 = sd > 0 ? qa.X + qa.W : qa.X; y1 = qa.Y + qa.H / 2; x2 = sd > 0 ? qb.X : qb.X + qb.W; y2 = qb.Y + qb.H / 2;
     var mx = (x1 + x2) / 2; return 'M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2;
@@ -524,12 +547,12 @@ function reveal(g) {
   else if (a.bottom > b.bottom - m) canvas.scrollTop += (a.bottom - (b.bottom - m));
 }
 function setZoom(z) { S.z = Math.max(0.3, Math.min(2.5, z)); draw(); }
-function fit() {
+function fit(all) {
   if (!S.map) return;
   S.z = 1; draw();
   var z = Math.min(1, (canvas.clientWidth - 8) / S.dim.w, (canvas.clientHeight - 8) / S.dim.h);
-  // не меньше 0.95: подписи должны оставаться не мельче 14 px, дальше работает прокрутка
-  S.z = Math.max(0.95, z); draw(); canvas.scrollLeft = 0; canvas.scrollTop = 0;
+  // при открытии не меньше 0.95 (подписи не мельче 14 px); по кнопке показываем всё целиком
+  S.z = Math.max(all === true ? 0.3 : 0.95, z); draw(); canvas.scrollLeft = 0; canvas.scrollTop = 0;
 }
 
 // ---------- панель и кнопки ----------
@@ -549,7 +572,8 @@ function fit() {
 })();
 function updBar() {
   var n = cur(); if (!n) return;
-  var e = S.ix[n.id], p = e.p, list = p ? p.c : S.map.roots, i = list.indexOf(n), dir = dirOf(e.t);
+  var e = S.ix[n.id], p = e.p, list = p ? p.c : S.map.roots, i = list.indexOf(n), b = branchOf(n), dir = b ? branchDir(e.t, b, e.t.c.indexOf(b)) : dirOf(e.t);
+  var mixed = !b && e.t.c.some(function (k) { return k.d; });
   if (document.activeElement !== nodeText) nodeText.value = n.t;
   $('addSib').disabled = !p;
   $('del').disabled = !p && S.map.roots.length < 2; $('del').textContent = p ? 'Удалить' : 'Удалить дерево';
@@ -557,8 +581,8 @@ function updBar() {
   $('mvOut').disabled = !p; $('mvIn').disabled = !(i > 0);
   $('btnFold').disabled = !n.c.length; $('btnFold').textContent = n.o ? 'Свернуть' : 'Развернуть';
   $('filesLbl').textContent = 'Файлы' + (n.a && n.a.length ? ' (' + n.a.length + ')' : '');
-  document.querySelectorAll('[data-dir]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-dir') === dir)); });
-  $('btnSide').hidden = !(dir === 'both' && e.d === 1);
+  $('dirLbl').textContent = b ? 'Эта ветвь' : 'Всё дерево';
+  document.querySelectorAll('[data-dir]').forEach(function (x) { var d = x.getAttribute('data-dir'); x.setAttribute('aria-pressed', String(!mixed && d === dir)); x.disabled = !!b && d === 'both'; });
   document.querySelectorAll('#sw button').forEach(function (b) {
     var c = b.getAttribute('data-col'), on = c === 'auto' ? typeof n.k !== 'number' : n.k === +c;
     b.setAttribute('aria-pressed', String(on)); b.disabled = !p;
@@ -593,7 +617,6 @@ $('mvIn').addEventListener('click', function () { move('in'); });
 $('del').addEventListener('click', delNode);
 $('btnFold').addEventListener('click', function () { toggleFold(); });
 $('btnRot').addEventListener('click', rotate);
-$('btnSide').addEventListener('click', flipSide);
 document.querySelectorAll('[data-dir]').forEach(function (b) { b.addEventListener('click', function () { setDir(b.getAttribute('data-dir')); }); });
 // копирование мысли (текста выбранного узла) одним кликом
 function copyText(text) {
@@ -620,7 +643,7 @@ $('btnUndo').addEventListener('click', doUndo);
 $('btnRedo').addEventListener('click', doRedo);
 $('zIn').addEventListener('click', function () { setZoom(S.z * 1.2); });
 $('zOut').addEventListener('click', function () { setZoom(S.z / 1.2); });
-$('zFit').addEventListener('click', fit);
+$('zFit').addEventListener('click', function () { fit(true); });
 $('mapTitle').addEventListener('input', function () { if (S.map) { S.map.title = $('mapTitle').value.slice(0, 80); scheduleSave(); } });
 $('mapTitle').addEventListener('blur', function () { if (S.map && !S.map.title.trim()) { S.map.title = 'Без названия'; $('mapTitle').value = S.map.title; scheduleSave(); } });
 // высота нижней панели нужна для положения подсказки
@@ -680,24 +703,21 @@ canvas.addEventListener('pointercancel', endDrag);
 
 // переход по карте стрелками: в направлении ветвей
 function navKey(k, n, e, q) {
-  var t = e.t, dir = dirOf(t), hz = isHz(dir);
-  var vec = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[k];
-  var along = hz ? vec[0] : vec[1], across = hz ? vec[1] : vec[0], target = null;
-  if (along) {
-    if (!e.p) { // корень: идём к первой ветке на нужной стороне
-      var kid = null;
-      n.c.forEach(function (c, i) {
-        if (kid) return;
-        var sd = dir === 'both' ? sideOf(n, c, i) : (dir === 'left' || dir === 'up' ? -1 : 1);
-        if (sd === along) kid = c;
-      });
-      if (kid) { if (!n.o) { n.o = true; changed(true); return; } target = kid; }
-    } else if (along === q.sd) {
+  var vec = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[k], target = null;
+  if (!e.p) { // корень: идём к первой ветви в сторону стрелки, иначе к соседнему дереву
+    var want = k.slice(5).toLowerCase();
+    var kid = n.c.filter(function (c, i) { return branchDir(n, c, i) === want; })[0];
+    if (kid) { if (!n.o) { n.o = true; changed(true); return; } target = kid; }
+    else target = S.map.roots[S.map.roots.indexOf(n) + vec[0] + vec[1]];
+  } else {
+    var hz = isHz(q.dir), along = hz ? vec[0] : vec[1], across = hz ? vec[1] : vec[0];
+    if (along === q.sd) {
       if (n.c.length) { if (!n.o) { n.o = true; changed(true); return; } target = n.c[0]; }
-    } else target = e.p;
-  } else if (across) {
-    var grp = e.p ? e.p.c.filter(function (x) { return Ly[x.id] && Ly[x.id].sd === q.sd; }) : S.map.roots, j = grp.indexOf(n) + across;
-    if (grp[j]) target = grp[j];
+    } else if (along) target = e.p;
+    else {
+      var grp = e.p.c.filter(function (x) { return Ly[x.id] && Ly[x.id].dir === q.dir; });
+      target = grp[grp.indexOf(n) + across];
+    }
   }
   if (target) selectNode(target.id, true);
 }
@@ -807,6 +827,48 @@ canvas.addEventListener('drop', function (e) {
   var g = e.target.closest && e.target.closest('.node'), id = g ? g.getAttribute('data-id') : S.sel;
   if (S.ix[id]) { S.sel = id; reindex(); }
   attachFiles(e.dataTransfer.files, cur());
+});
+
+// ---------- поиск по всем деревьям ----------
+function findNodes(q) {
+  var out = []; q = q.trim().toLowerCase(); if (!q) return out;
+  S.map.roots.forEach(function (r) {
+    (function w(n) {
+      var file = (n.a || []).filter(function (a) { return a.n.toLowerCase().indexOf(q) >= 0; })[0];
+      if (n.t.toLowerCase().indexOf(q) >= 0 || file) out.push({ n: n, t: r, file: file });
+      n.c.forEach(w);
+    })(r);
+  });
+  return out;
+}
+function goTo(id) {
+  var e = S.ix[id]; if (!e) return;
+  var closed = []; for (var p = e.p; p; p = S.ix[p.id].p) if (!p.o) closed.push(p);
+  closeDlg($('dlgFind'));
+  if (closed.length) mutate(function () { closed.forEach(function (p) { p.o = true; }); });
+  selectNode(id, true);
+}
+function renderFind() {
+  var ul = $('findList'), q = $('findSrc').value, res = findNodes(q); ul.textContent = '';
+  $('findMsg').textContent = q.trim() ? (res.length ? 'Найдено: ' + res.length + (res.length > 50 ? ', показаны первые 50' : '') : 'Ничего не найдено. Попробуйте часть слова.') : '';
+  res.slice(0, 50).forEach(function (m) {
+    var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'btn sec hit';
+    var a = document.createElement('span'); a.textContent = m.n.t || 'Пустой узел';
+    var s = document.createElement('small'); s.textContent = 'Дерево «' + m.t.t + '»' + (m.file ? ' · файл ' + m.file.n : '');
+    b.appendChild(a); b.appendChild(s); b.addEventListener('click', function () { goTo(m.n.id); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+function openFind() { if (document.querySelector('dialog[open]')) return; renderFind(); openDlg($('dlgFind')); $('findSrc').select(); }
+$('btnFind').addEventListener('click', openFind);
+$('findSrc').addEventListener('input', renderFind);
+$('findSrc').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var m = findNodes(this.value)[0]; if (m) goTo(m.n.id); } });
+document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyF') { e.preventDefault(); openFind(); } });
+// вставка файла или снимка экрана из буфера обмена в выбранный узел
+document.addEventListener('paste', function (e) {
+  var f = e.clipboardData && e.clipboardData.files;
+  if (!f || !f.length || (document.querySelector('dialog[open]') && !$('dlgFiles').open)) return;
+  e.preventDefault(); attachFiles(f, cur());
 });
 
 // ---------- диалоги ----------
@@ -923,6 +985,7 @@ function jsonOf(withFiles) {
     var o = { t: n.t, o: n.o };
     if (typeof n.k === 'number') o.k = n.k;
     if (n.s) o.s = n.s;
+    if (n.d) o.d = n.d;
     if (n.a && n.a.length) o.a = n.a.map(function (a) {
       var e = { n: a.n, ty: a.ty, s: a.s };
       if (withFiles) jobs.push(fget(a.id).then(function (rec) { return rec && rec.blob ? toDataUrl(rec.blob) : null; }).then(function (d) { if (d) e.d = d; }));
