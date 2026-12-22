@@ -332,6 +332,27 @@ $('mvOut').addEventListener('click', function () { move('out'); });
 $('mvIn').addEventListener('click', function () { move('in'); });
 $('del').addEventListener('click', delNode);
 $('btnFold').addEventListener('click', function () { toggleFold(); });
+// копирование мысли (текста выбранного узла) одним кликом
+function copyText(text) {
+  return new Promise(function (ok, bad) {
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;font-size:16px'; document.body.appendChild(ta);
+        ta.select(); ta.setSelectionRange(0, text.length);
+        var r = document.execCommand('copy'); ta.remove(); r ? ok() : bad();
+      } catch (e) { bad(); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+    else fallback();
+  });
+}
+$('copyNode').addEventListener('click', function () {
+  var n = cur(); if (!n) return;
+  if (!n.t) { say('В узле нет текста.', true); return; }
+  copyText(n.t).then(function () { toast('Скопировано'); say('Скопировано: «' + n.t + '»'); },
+    function () { say('Браузер не разрешил копирование. Выделите текст в поле и скопируйте вручную.', true); });
+});
 $('btnUndo').addEventListener('click', doUndo);
 $('btnRedo').addEventListener('click', doRedo);
 $('zIn').addEventListener('click', function () { setZoom(S.z * 1.2); });

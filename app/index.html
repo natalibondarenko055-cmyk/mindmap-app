@@ -36,7 +36,10 @@
 <section class="bar" id="bar" aria-label="Правка выбранного узла">
   <div class="bar-in">
     <label class="sr" for="nodeText">Текст выбранного узла</label>
-    <input id="nodeText" type="text" maxlength="120" autocomplete="off" placeholder="Текст узла" aria-describedby="status">
+    <div class="fld">
+      <input id="nodeText" type="text" maxlength="120" autocomplete="off" placeholder="Текст узла" aria-describedby="status">
+      <button class="btn sec" id="copyNode" type="button" aria-label="Копировать текст узла" title="Копировать текст узла">⧉ Копировать</button>
+    </div>
     <div class="acts">
       <button class="btn" id="addChild" type="button">+ Ветка</button>
       <button class="btn sec" id="addSib" type="button">+ Рядом</button>
