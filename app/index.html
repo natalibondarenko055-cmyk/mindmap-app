@@ -38,6 +38,7 @@
     <button class="btn sec zv" id="zFit" type="button" aria-label="Вписать карту в экран" title="Вписать в экран">100%</button>
     <button class="btn sec ic" id="zIn" type="button" aria-label="Увеличить" title="Увеличить">+</button>
   </div>
+  <button class="btn sec" id="btnTpl" type="button" title="Готовые схемы: Ансофф, Портер, SWOT и другие">Шаблоны</button>
   <button class="btn sec" id="btnFind" type="button" title="Найти узел или файл (Ctrl+F)">Найти</button>
   <button class="btn sec" id="btnInstall" type="button" aria-label="Установить значок приложения на рабочий стол или экран телефона" title="Значок на рабочий стол"><svg class="i" aria-hidden="true"><use href="#i-install"/></svg><span class="txt">Установить</span></button>
   <button class="btn sec" id="btnExport" type="button">Экспорт</button>
@@ -67,6 +68,7 @@
     </div>
     <div class="acts tree" role="group" aria-label="Дерево">
       <button class="btn" id="addTree" type="button" title="Добавить на эту страницу ещё одно дерево мысли"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Дерево</button>
+      <button class="btn sec" id="barTpl" type="button">Шаблоны</button>
       <span class="lbl" id="dirLbl">Всё дерево</span>
       <div class="seg" role="group" aria-labelledby="dirLbl">
         <button class="btn sec ic" type="button" data-dir="right" aria-pressed="false" aria-label="Ветви вправо" title="Вправо"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
@@ -88,12 +90,20 @@
   <div class="row">
     <button class="btn" id="newBlank" type="button">Новая пустая карта</button>
     <button class="btn sec" id="newText" type="button">Из текста…</button>
+    <button class="btn sec" id="mapsTpl" type="button">Из шаблона…</button>
     <button class="btn sec" id="impJson" type="button">Открыть файл JSON…</button>
     <input type="file" id="fileJson" accept="application/json,.json" hidden>
   </div>
   <p class="note" id="storeWarn" hidden>Сохранение на этом устройстве недоступно в текущем режиме браузера: карты пропадут при закрытии вкладки. Скачайте файл JSON или PNG.</p>
   <ul class="maps" id="mapList"></ul>
   <p class="note">Карты хранятся только на этом устройстве, в этом браузере. Ничего не отправляется.</p>
+</dialog>
+
+<dialog id="dlgTpl" class="wide" aria-labelledby="hTpl">
+  <form method="dialog" class="dh"><h2 id="hTpl">Шаблоны</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
+  <p class="note">«Новая карта» открывает шаблон отдельно, «Добавить» ставит его деревом на текущую карту. Серые узлы с пунктиром — подсказки: выберите узел и впишите ответ.</p>
+  <p class="msg" id="tplMsg" role="status" aria-live="polite"></p>
+  <ul class="tpls" id="tplList"></ul>
 </dialog>
 
 <dialog id="dlgText" aria-labelledby="hText">
@@ -165,6 +175,7 @@
   <ul class="help">
     <li>Нажмите на узел, чтобы выбрать его; значок «−» / «+» справа сворачивает ветку. Пустое место на холсте можно тянуть мышью.</li>
     <li>Текст выбранного узла меняется в поле внизу. Новые узлы создаются кнопками «+ Ветка» и «+ Рядом».</li>
+    <li><b>Шаблоны.</b> Кнопка «Шаблоны» создаёт готовую схему. Серый узел с пунктиром — подсказка: первый ввод заменяет её вашим текстом.</li>
     <li><b>Несколько деревьев.</b> Кнопка «Дерево» добавляет на страницу новое дерево мысли. Центральный узел можно перетащить; с клавиатуры — <kbd>Alt</kbd>+стрелки. Ветку первого уровня кнопка «←» выносит в отдельное дерево, а «→» у корня вкладывает дерево в верхнее.</li>
     <li><b>Направление ветвей.</b> Выберите центральный узел, чтобы повернуть всё дерево: вправо, влево, в обе стороны, вниз, вверх. Выберите любую ветвь, чтобы направить только её: например, одну вверх, другую влево. «Повернуть» крутит выбранное на 90°.</li>
     <li><b>Поиск</b> (<kbd>Ctrl+F</kbd>) ищет по тексту узлов и названиям файлов во всех деревьях.</li>
@@ -176,6 +187,7 @@
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="templates.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

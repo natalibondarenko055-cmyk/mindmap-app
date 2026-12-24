@@ -1,6 +1,6 @@
 // Интеллект-карты: автономное приложение. Без сервера, без внешних запросов.
 // Карта = несколько деревьев (roots) на одной странице. У корня дерева: dir (направление ветвей), x и y (положение).
-// У узла: t текст, c дети, o развёрнут, k цвет ветки (0-5), s сторона (±1, для режима «в обе стороны»), d своё направление ветви первого уровня, a вложения.
+// У узла: t текст, c дети, o развёрнут, k цвет ветки (0-5), s сторона (±1, для режима «в обе стороны»), d своё направление ветви первого уровня, a вложения, h подсказка из шаблона (первый ввод заменяет текст).
 (function () {
 'use strict';
 
@@ -158,6 +158,7 @@ function sanitize(n, budget, isRoot) {
   var o = { id: uid(), t: String(n.t == null ? '' : n.t).slice(0, MAX_LEN), c: [], o: n.o !== false };
   if (typeof n.k === 'number' && n.k >= 0 && n.k < 6 && n.k % 1 === 0) o.k = n.k;
   if (n.s === 1 || n.s === -1) o.s = n.s;
+  if (n.h === true) o.h = true;
   if (!isRoot && n.d !== 'both' && DIRS.indexOf(n.d) >= 0) o.d = n.d;
   if (isRoot) {
     if (DIRS.indexOf(n.dir) >= 0) o.dir = n.dir;
@@ -390,8 +391,8 @@ function parseText(text, limit) {
 var mctx = document.createElement('canvas').getContext('2d');
 var FONT = '15px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
 var GD = 46, GB = 12, TG = 44, PAD = 16, LH = 19, ATT_W = 36;
-function wrapText(t, bold) {
-  mctx.font = bold ? 'bold ' + FONT : FONT;
+function wrapText(t, bold, italic) {
+  mctx.font = (italic ? 'italic ' : '') + (bold ? 'bold ' : '') + FONT;
   var words = t.split(' '), lines = [], l = '';
   words.forEach(function (w) { var tr = l ? l + ' ' + w : w; if (l && tr.length > 24) { lines.push(l); l = w; } else l = tr; });
   if (l) lines.push(l);
@@ -406,7 +407,7 @@ function el(name, attrs) { var e = document.createElementNS(NS, name); for (var 
 function layoutTree(r) {
   function vis(n) { return n.o ? n.c : []; }
   (function measure(n) {
-    var m = wrapText(n.t || ' ', n === r), att = n.a && n.a.length ? ATT_W : 0;
+    var m = wrapText(n.t || ' ', n === r, n.h), att = n.a && n.a.length ? ATT_W : 0;
     Ly[n.id] = { L: m.lines, tw: m.w, att: att, W: m.w + 28 + (n.c.length ? 22 : 0) + att, H: m.lines.length * LH + 16 };
     vis(n).forEach(measure);
   })(r);
@@ -502,7 +503,7 @@ function draw() {
   });
   var selG = null;
   all.forEach(function (n) {
-    var e = S.ix[n.id], q = Ly[n.id], g = el('g', { 'class': 'node' + (e.d === 0 ? ' root' : '') + (n.id === S.sel ? ' sel' : '') });
+    var e = S.ix[n.id], q = Ly[n.id], g = el('g', { 'class': 'node' + (e.d === 0 ? ' root' : '') + (n.id === S.sel ? ' sel' : '') + (n.h ? ' hint' : '') });
     g.style.setProperty('--c', cvar(e));
     g.setAttribute('transform', 'translate(' + q.X + ' ' + q.Y + ')');
     g.setAttribute('role', 'treeitem'); g.setAttribute('data-id', n.id);
@@ -574,7 +575,8 @@ function updBar() {
   var n = cur(); if (!n) return;
   var e = S.ix[n.id], p = e.p, list = p ? p.c : S.map.roots, i = list.indexOf(n), b = branchOf(n), dir = b ? branchDir(e.t, b, e.t.c.indexOf(b)) : dirOf(e.t);
   var mixed = !b && e.t.c.some(function (k) { return k.d; });
-  if (document.activeElement !== nodeText) nodeText.value = n.t;
+  if (document.activeElement !== nodeText) nodeText.value = n.h ? '' : n.t;
+  nodeText.placeholder = n.h ? n.t : S.hint && S.hint.id === n.id ? S.hint.t : 'Текст узла';
   $('addSib').disabled = !p;
   $('del').disabled = !p && S.map.roots.length < 2; $('del').textContent = p ? 'Удалить' : 'Удалить дерево';
   $('mvUp').disabled = !(i > 0); $('mvDown').disabled = !(i < list.length - 1);
@@ -590,18 +592,23 @@ function updBar() {
 }
 function updUi() { updBar(); $('btnUndo').disabled = !S.undo.length; $('btnRedo').disabled = !S.redo.length; }
 
-nodeText.addEventListener('focus', function () { S.editing = false; });
+nodeText.addEventListener('focus', function () { S.editing = false; S.hint = null; });
 nodeText.addEventListener('input', function () {
   var n = cur(); if (!n) return;
   var v = nodeText.value.replace(/\s+/g, ' ').slice(0, MAX_LEN);
   if (!S.editing) { pushHist(); S.editing = true; }
-  n.t = v; draw(); updUi(); scheduleSave();
+  if (n.h && v) { S.hint = { id: n.id, t: n.t }; delete n.h; }
+  if (!n.h || v) n.t = v;
+  draw(); updUi(); scheduleSave();
   nodeText.setAttribute('aria-invalid', 'false');
 });
 nodeText.addEventListener('blur', function () {
   var n = cur(); S.editing = false;
+  // стёртый ответ возвращает подсказку шаблона
+  if (n && !n.t.trim() && S.hint && S.hint.id === n.id) { n.t = S.hint.t; n.h = true; S.hint = null; draw(); updUi(); scheduleSave(); return; }
+  S.hint = null;
   if (n && !n.t.trim()) { n.t = 'Новая мысль'; draw(); updUi(); scheduleSave(); say('Пустое название заменено на «Новая мысль».'); }
-  else if (n) { n.t = n.t.trim(); draw(); }
+  else if (n) { n.t = n.t.trim(); draw(); updBar(); }
 });
 nodeText.addEventListener('keydown', function (e) {
   if (e.key === 'Enter') { e.preventDefault(); nodeText.blur(); S.flagFocus = true; draw(); }
@@ -965,6 +972,55 @@ $('fileJson').addEventListener('change', function () {
 });
 $('btnHelp').addEventListener('click', function () { openDlg($('dlgHelp')); });
 
+// ---------- шаблоны ----------
+// миниатюра: та же раскладка, что и на холсте, без текста
+function preview(src) {
+  var r = validMap({ roots: [src] }).roots[0], keep = Ly; Ly = {};
+  var T = layoutTree(r), b = T.bb, svg = el('svg', { viewBox: (b.x0 - 8) + ' ' + (b.y0 - 8) + ' ' + (b.x1 - b.x0 + 16) + ' ' + (b.y1 - b.y0 + 16), 'aria-hidden': 'true' });
+  var col = {};
+  r.c.forEach(function (k, i) { (function w(n) { col[n.id] = 'var(--b' + (i % 6 + 1) + ')'; n.c.forEach(w); })(k); });
+  T.edges.forEach(function (e) { var p = el('path', { d: edgePath(e[0], e[1]) }); p.style.stroke = col[e[1].id]; svg.appendChild(p); });
+  T.nodes.forEach(function (n) {
+    var q = Ly[n.id], x = el('rect', { x: q.X, y: q.Y, width: q.W, height: q.H, rx: 10 });
+    x.style.fill = col[n.id] || 'var(--accent)'; if (n.h) x.style.opacity = '.3'; svg.appendChild(x);
+  });
+  Ly = keep;
+  return svg;
+}
+function useTemplate(tp, add) {
+  if (add) {
+    var room = MAX_NODES - countAll(), need = count(tp.root);
+    if (need > room) { $('tplMsg').textContent = 'Не хватает места: на карте можно добавить ещё ' + room + ' узл., а в шаблоне ' + need + '.'; $('tplMsg').className = 'msg err'; return; }
+  }
+  var m = validMap({ title: tp.name, roots: [tp.root] }); delete m._files;
+  closeDlg($('dlgTpl'));
+  if (add) addTree(m.roots[0], true);
+  else { if (S.map) saveNow(); openMap(m); fit(true); if (S.z < 0.6) setZoom(0.6); }
+  var g = canvas.querySelector('.node[data-id="' + S.sel + '"]');
+  if (g) { // корень шаблона в середину экрана
+    var a = g.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+    canvas.scrollLeft += a.left + a.width / 2 - c.left - c.width / 2; canvas.scrollTop += a.top + a.height / 2 - c.top - c.height / 2;
+  }
+  say('Шаблон «' + tp.name + '» ' + (add ? 'добавлен деревом' : 'открыт новой картой') + '. Нажмите на серую подсказку и впишите свой ответ в поле внизу.');
+}
+function renderTemplates() {
+  var ul = $('tplList'); ul.textContent = ''; $('tplMsg').textContent = ''; $('tplMsg').className = 'msg';
+  (window.MM_TEMPLATES || []).forEach(function (tp) {
+    var li = document.createElement('li'), th = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p'), row = document.createElement('div');
+    th.className = 'pv'; th.appendChild(preview(tp.root)); h.textContent = tp.name; p.textContent = tp.desc; row.className = 'ta';
+    [['Новая карта', false, 'btn'], ['Добавить', true, 'btn sec']].forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = x[2]; b.textContent = x[0];
+      b.setAttribute('aria-label', (x[1] ? 'Добавить на текущую карту: ' : 'Новая карта: ') + tp.name);
+      b.addEventListener('click', function () { useTemplate(tp, x[1]); }); row.appendChild(b);
+    });
+    li.appendChild(th); li.appendChild(h); li.appendChild(p); li.appendChild(row); ul.appendChild(li);
+  });
+}
+function openTemplates() { renderTemplates(); openDlg($('dlgTpl')); }
+$('btnTpl').addEventListener('click', openTemplates);
+$('barTpl').addEventListener('click', openTemplates);
+$('mapsTpl').addEventListener('click', function () { closeDlg($('dlgMaps')); openTemplates(); });
+
 // ---------- экспорт ----------
 function fileNames(n) { return n.a && n.a.length ? ' (файлы: ' + n.a.map(function (a) { return a.n; }).join(', ') + ')' : ''; }
 function mdOf() {
@@ -983,6 +1039,7 @@ function jsonOf(withFiles) {
   var jobs = [];
   function strip(n) {
     var o = { t: n.t, o: n.o };
+    if (n.h) o.h = true;
     if (typeof n.k === 'number') o.k = n.k;
     if (n.s) o.s = n.s;
     if (n.d) o.d = n.d;
@@ -1020,6 +1077,7 @@ function svgString() {
     'svg{font:' + FONT + '}.node rect.bx{fill:var(--surface);stroke:var(--c);stroke-width:1.75}.node:not(.root) rect.bx{fill:color-mix(in srgb,var(--c) 9%,var(--surface))}' +
     '.node.root rect.bx{fill:var(--accent);stroke:var(--accent);rx:14px}' +
     '.node text{fill:var(--text)}.node.root text{fill:var(--accent-text);font-weight:700}.node .tg circle{fill:var(--surface);stroke:var(--c);stroke-width:2}' +
+    '.node.hint rect.bx{stroke-dasharray:4 4}.node.hint text{fill:var(--muted);font-style:italic}.node.hint .tg text{fill:var(--c);font-style:normal}' +
     '.node.root .tg circle{fill:var(--accent-text);stroke:var(--accent-text)}.node .tg text{fill:var(--c);font-weight:700;text-anchor:middle}.node.root .tg text{fill:var(--accent)}' +
     '.node.sel rect.bx{stroke-dasharray:none}.edge{fill:none;stroke:var(--c);stroke-width:2;opacity:.8}' +
     '.att rect{fill:var(--accent-soft);rx:9px}.att path{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.att text{fill:var(--text);font-size:12px;font-weight:700}' +

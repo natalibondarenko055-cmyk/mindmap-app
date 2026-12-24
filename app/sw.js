@@ -1,6 +1,6 @@
 // Кэш оболочки приложения: после первого открытия работает без интернета.
-var CACHE = 'mm-app-v4';
-var FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+var CACHE = 'mm-app-v5';
+var FILES = ['./', 'index.html', 'style.css', 'app.js', 'templates.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {
   // удаляем только свои старые кэши: на том же домене могут жить другие приложения
