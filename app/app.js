@@ -1,11 +1,13 @@
 // Интеллект-карты: автономное приложение. Без сервера, без внешних запросов.
 // Карта = несколько деревьев (roots) на одной странице. У корня дерева: dir (направление ветвей), x и y (положение).
 // У узла: t текст, c дети, o развёрнут, k цвет ветки (0-5), s сторона (±1, для режима «в обе стороны»), d своё направление ветви первого уровня, a вложения, h подсказка из шаблона (первый ввод заменяет текст).
+// Цепочка промтов: у корня pt = true. Узел глубины N — шаг N, дочерний узел — следующий шаг, соседние — варианты. p — текст промта (у корня: общий контекст), r — сохранённый ответ нейросети.
 (function () {
 'use strict';
 
 var NS = 'http://www.w3.org/2000/svg';
 var MAX_NODES = 500, MAX_LEN = 120, HIST = 100, FILE_MAX = 25 * 1024 * 1024, NODE_FILES = 10, JSON_FILES_MAX = 30 * 1024 * 1024;
+var PROMPT_MAX = 8000, ANSWER_MAX = 20000, PREV_RE = /\{\{\s*ответ\s*\}\}/gi;
 var DIRS = ['right', 'left', 'both', 'down', 'up'];
 var DIR_RU = { right: 'вправо', left: 'влево', both: 'в обе стороны', down: 'вниз', up: 'вверх' };
 var COLORS = ['Синий', 'Бирюзовый', 'Янтарный', 'Пурпурный', 'Малиновый', 'Зелёный'];
@@ -159,8 +161,11 @@ function sanitize(n, budget, isRoot) {
   if (typeof n.k === 'number' && n.k >= 0 && n.k < 6 && n.k % 1 === 0) o.k = n.k;
   if (n.s === 1 || n.s === -1) o.s = n.s;
   if (n.h === true) o.h = true;
+  if (typeof n.p === 'string' && n.p) o.p = n.p.slice(0, PROMPT_MAX);
+  if (typeof n.r === 'string' && n.r) o.r = n.r.slice(0, ANSWER_MAX);
   if (!isRoot && n.d !== 'both' && DIRS.indexOf(n.d) >= 0) o.d = n.d;
   if (isRoot) {
+    if (n.pt === true) o.pt = true;
     if (DIRS.indexOf(n.dir) >= 0) o.dir = n.dir;
     var x = num(n.x, 0, 1e5), y = num(n.y, 0, 1e5);
     if (n.x != null && n.y != null && x !== null && y !== null) { o.x = x; o.y = y; }
@@ -236,13 +241,13 @@ function mutate(fn) { pushHist(); S.editing = false; fn(); changed(false); }
 function addNode(asChild) {
   var n = cur(); if (!n) return;
   if (countAll() >= MAX_NODES) { say('Предел приложения: ' + MAX_NODES + ' узлов.', true); return; }
-  var k = mk('Новая мысль');
+  var k = mk(!treeOf(n).pt ? 'Новая мысль' : asChild || !S.ix[n.id].p ? 'Следующий шаг' : 'Вариант');
   mutate(function () {
     if (asChild || !S.ix[n.id].p) { n.o = true; n.c.push(k); }
     else { var p = S.ix[n.id].p; p.c.splice(p.c.indexOf(n) + 1, 0, k); }
     S.sel = k.id;
   });
-  say('Добавлен узел. Введите название и нажмите Enter.');
+  say(treeOf(k).pt ? 'Добавлен шаг. Впишите название, затем текст промта в поле ниже.' : 'Добавлен узел. Введите название и нажмите Enter.');
   nodeText.focus(); nodeText.select();
 }
 function addTree(r, quiet) {
@@ -260,7 +265,7 @@ function move(kind) {
   var list = p ? p.c : S.map.roots, i = list.indexOf(n), ok = true, msg = '';
   if (kind === 'up' && i < 1) ok = false;
   if (kind === 'down' && i >= list.length - 1) ok = false;
-  if (kind === 'out' && !p) ok = false;
+  if (kind === 'out' && (!p || (p.pt && !S.ix[p.id].p))) ok = false;
   if (kind === 'in' && i < 1) ok = false;
   if (!ok) return;
   mutate(function () {
@@ -274,7 +279,7 @@ function move(kind) {
     }
     if (kind === 'in') {
       var q = list[i - 1]; q.o = true; delete n.d; q.c.push(n); msg = 'вложен в верхнего соседа';
-      if (!p) { delete n.dir; delete n.x; delete n.y; }
+      if (!p) { delete n.dir; delete n.x; delete n.y; delete n.pt; }
     }
   });
   say('«' + n.t + '»: ' + msg + '.');
@@ -390,7 +395,7 @@ function parseText(text, limit) {
 // ---------- раскладка и отрисовка ----------
 var mctx = document.createElement('canvas').getContext('2d');
 var FONT = '15px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
-var GD = 46, GB = 12, TG = 44, PAD = 16, LH = 19, ATT_W = 36;
+var GD = 46, GB = 12, TG = 44, PAD = 16, LH = 19, ATT_W = 36, CP_W = 34;
 function wrapText(t, bold, italic) {
   mctx.font = (italic ? 'italic ' : '') + (bold ? 'bold ' : '') + FONT;
   var words = t.split(' '), lines = [], l = '';
@@ -406,11 +411,12 @@ function el(name, attrs) { var e = document.createElementNS(NS, name); for (var 
 // Ось «глубины» идёт от корня к листьям, ось «ширины» поперёк; для горизонтальных направлений глубина — X.
 function layoutTree(r) {
   function vis(n) { return n.o ? n.c : []; }
-  (function measure(n) {
-    var m = wrapText(n.t || ' ', n === r, n.h), att = n.a && n.a.length ? ATT_W : 0;
-    Ly[n.id] = { L: m.lines, tw: m.w, att: att, W: m.w + 28 + (n.c.length ? 22 : 0) + att, H: m.lines.length * LH + 16 };
-    vis(n).forEach(measure);
-  })(r);
+  (function measure(n, d) {
+    var num = r.pt && d ? d + '. ' : '';
+    var m = wrapText(num + (n.t || ' '), n === r, n.h), att = n.a && n.a.length ? ATT_W : 0, cp = r.pt ? CP_W : 0;
+    Ly[n.id] = { L: m.lines, tw: m.w, att: att, cp: cp, W: m.w + 28 + (n.c.length ? 22 : 0) + att + cp, H: m.lines.length * LH + 16 };
+    vis(n).forEach(function (k) { measure(k, d + 1); });
+  })(r, 0);
   var rq = Ly[r.id], nodes = [r], edges = [];
   var bb = { x0: 0, y0: 0, x1: rq.W, y1: rq.H };
   rq.X = 0; rq.Y = 0; rq.sd = 1; rq.dir = dirOf(r);
@@ -472,6 +478,7 @@ function edgePath(a, b) {
 
 function draw() {
   if (!S.map) return;
+  syncPrompt();
   Ly = {};
   var all = [], edges = [], frames = [], cursor = 0, first = true, W = 0, H = 0;
   S.map.roots.forEach(function (r) {
@@ -519,6 +526,14 @@ function draw() {
       ag.appendChild(el('path', { d: 'M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9', transform: 'translate(3 3) scale(.58)' }));
       var ct = el('text', { x: 18, y: 14.5 }); ct.textContent = String(n.a.length); ag.appendChild(ct);
       g.appendChild(ag);
+    }
+    if (q.cp) {
+      var has = e.d === 0 ? hasSteps(n) : !!(n.p || '').trim();
+      var cg = el('g', { 'class': 'cp' + (has ? '' : ' off') + (n.r ? ' done' : ''), 'data-copy': '1', transform: 'translate(' + (14 + q.tw + 8 + q.att) + ' ' + (q.H / 2 - 13) + ')' });
+      var tip = el('title', {}); tip.textContent = e.d === 0 ? 'Копировать всю цепочку' : 'Копировать промт шага'; cg.appendChild(tip);
+      cg.appendChild(el('rect', { width: 28, height: 26, rx: 7 }));
+      cg.appendChild(el('path', { d: n.r ? 'M8 13.5l4 4 8-9' : 'M11 10h9v11h-9zM8 17V6h9' }));
+      g.appendChild(cg);
     }
     if (n.c.length) {
       var tg = el('g', { 'class': 'tg', 'data-tg': '1' });
@@ -580,9 +595,16 @@ function updBar() {
   $('addSib').disabled = !p;
   $('del').disabled = !p && S.map.roots.length < 2; $('del').textContent = p ? 'Удалить' : 'Удалить дерево';
   $('mvUp').disabled = !(i > 0); $('mvDown').disabled = !(i < list.length - 1);
-  $('mvOut').disabled = !p; $('mvIn').disabled = !(i > 0);
+  $('mvOut').disabled = !p || !!(p.pt && !S.ix[p.id].p); $('mvIn').disabled = !(i > 0);
   $('btnFold').disabled = !n.c.length; $('btnFold').textContent = n.o ? 'Свернуть' : 'Развернуть';
   $('filesLbl').textContent = 'Файлы' + (n.a && n.a.length ? ' (' + n.a.length + ')' : '');
+  var chain = !!e.t.pt;
+  $('addChild').textContent = chain ? '+ Следующий шаг' : '+ Ветка'; $('addSib').textContent = chain ? '+ Вариант' : '+ Рядом';
+  $('copyNode').textContent = !chain ? 'Копировать' : p ? 'Копировать промт' : 'Копировать цепочку';
+  $('copyNode').classList.toggle('sec', !chain);
+  var cl = !chain ? 'Копировать текст узла' : p ? 'Копировать промт шага' : 'Копировать всю цепочку';
+  $('copyNode').title = cl; $('copyNode').setAttribute('aria-label', cl);
+  syncPrompt();
   $('dirLbl').textContent = b ? 'Эта ветвь' : 'Всё дерево';
   document.querySelectorAll('[data-dir]').forEach(function (x) { var d = x.getAttribute('data-dir'); x.setAttribute('aria-pressed', String(!mixed && d === dir)); x.disabled = !!b && d === 'both'; });
   document.querySelectorAll('#sw button').forEach(function (b) {
@@ -640,8 +662,85 @@ function copyText(text) {
     else fallback();
   });
 }
+function copyWith(text, done) {
+  copyText(text).then(function () { toast('Скопировано'); say(done); },
+    function () { say('Браузер не разрешил копирование. Выделите текст в поле и скопируйте вручную.', true); });
+}
+
+// ---------- цепочки промтов ----------
+function hasSteps(n) { return n.c.some(function (k) { return (k.p || '').trim() || hasSteps(k); }); }
+// промт одного шага: общий контекст корня + текст, {{ответ}} заменяется ответом предыдущего шага
+function stepPrompt(n) {
+  var e = S.ix[n.id], body = (n.p || '').trim(), ctx = (e.t.p || '').trim(), prev = e.d > 1 ? (e.p.r || '').trim() : '', missing = false;
+  if (!body) return null;
+  body = body.replace(PREV_RE, function (m) { if (prev) return prev; missing = true; return m; });
+  return { text: (ctx ? ctx + '\n\n' : '') + body, missing: missing, first: e.d === 1 };
+}
+// вся цепочка: путь до выбранного узла и дальше по первым веткам
+function chainPrompt(n) {
+  var path = [], x = n;
+  while (S.ix[x.id].p) { path.unshift(x); x = S.ix[x.id].p; }
+  for (x = n; x.c.length; x = x.c[0]) path.push(x.c[0]);
+  var steps = [];
+  path.forEach(function (s, i) {
+    var body = (s.p || '').trim(); if (!body) return;
+    steps.push('## Шаг ' + (i + 1) + '. ' + s.t + '\n' + body.replace(PREV_RE, function () { return '[результат предыдущего шага]'; }));
+  });
+  if (!steps.length) return null;
+  var ctx = (S.ix[n.id].t.p || '').trim();
+  return { n: steps.length, text: (ctx ? ctx + '\n\n' : '') + 'Выполни шаги по порядку. Результат каждого шага используй в следующем.\n\n' + steps.join('\n\n') };
+}
+function copyStep(n) {
+  if (!S.ix[n.id].p) { copyChain(n); return; }
+  var s = stepPrompt(n);
+  if (!s) { say('У шага «' + n.t + '» пока нет текста промта.', true); return; }
+  copyWith(s.text, !s.missing ? 'Промт шага «' + n.t + '» скопирован.' :
+    s.first ? 'Скопировано. У первого шага нет предыдущего: {{ответ}} остался как есть.' :
+    'Скопировано, но ответ предыдущего шага не сохранён: {{ответ}} остался как есть.');
+}
+function copyChain(n) {
+  var c = chainPrompt(n);
+  if (!c) { say('В цепочке пока нет ни одного промта.', true); return; }
+  copyWith(c.text, 'Цепочка скопирована (шагов: ' + c.n + ').');
+}
+var prmTab = 'p', prmText = $('prmText');
+function syncPrompt() {
+  var n = cur(), box = $('prm'); if (!n) return;
+  var e = S.ix[n.id], chain = !!e.t.pt, isRoot = !e.p;
+  box.hidden = !chain; if (!chain) return;
+  var tab = isRoot ? 'p' : prmTab, v = n[tab] || '', key = n.id + tab;
+  $('tabP').textContent = isRoot ? 'Общий контекст' : 'Промт ' + e.d;
+  $('tabR').hidden = isRoot; $('tabR').textContent = 'Ответ' + (n.r ? ' ✓' : '');
+  $('tabP').setAttribute('aria-pressed', String(tab === 'p')); $('tabR').setAttribute('aria-pressed', String(tab === 'r'));
+  $('cpChain').hidden = isRoot;
+  prmText.maxLength = tab === 'p' ? PROMPT_MAX : ANSWER_MAX;
+  prmText.placeholder = isRoot ? 'Роль, тема, аудитория, стиль. Добавляется в начало каждого копируемого промта.' :
+    tab === 'r' ? 'Вставьте сюда ответ нейросети. Он подставится в следующий шаг вместо {{ответ}}.' :
+    'Текст промта. {{ответ}} — место для ответа предыдущего шага.';
+  prmText.setAttribute('aria-label', isRoot ? 'Общий контекст цепочки' : tab === 'p' ? 'Текст промта' : 'Ответ нейросети');
+  if (document.activeElement !== prmText || prmText.getAttribute('data-key') !== key) { prmText.value = v; prmText.setAttribute('data-key', key); }
+}
+prmText.addEventListener('focus', function () { S.editing = false; });
+prmText.addEventListener('blur', function () { S.editing = false; });
+prmText.addEventListener('input', function () {
+  var n = cur(); if (!n) return;
+  var key = S.ix[n.id].p ? prmTab : 'p';
+  if (!S.editing) { pushHist(); S.editing = true; }
+  if (prmText.value) n[key] = prmText.value; else delete n[key];
+  draw(); updUi(); scheduleSave();
+});
+$('tabP').addEventListener('click', function () { prmTab = 'p'; S.editing = false; syncPrompt(); });
+$('tabR').addEventListener('click', function () { prmTab = 'r'; S.editing = false; syncPrompt(); });
+$('cpChain').addEventListener('click', function () { var n = cur(); if (n) copyChain(n); });
+$('addChain').addEventListener('click', function () {
+  var tp = (window.MM_TEMPLATES || []).filter(function (t) { return t.id === 'chain'; })[0]; if (!tp) return;
+  if (countAll() + count(tp.root) > MAX_NODES) { say('Предел приложения: ' + MAX_NODES + ' узлов.', true); return; }
+  prmTab = 'p'; useTemplate(tp, true);
+});
+
 $('copyNode').addEventListener('click', function () {
   var n = cur(); if (!n) return;
+  if (treeOf(n).pt) { copyStep(n); return; }
   if (!n.t) { say('В узле нет текста.', true); return; }
   copyText(n.t).then(function () { toast('Скопировано'); say('Скопировано: «' + n.t + '»'); },
     function () { say('Браузер не разрешил копирование. Выделите текст в поле и скопируйте вручную.', true); });
@@ -664,10 +763,11 @@ canvas.addEventListener('click', function (e) {
   var id = g.getAttribute('data-id'), n = S.ix[id] && S.ix[id].n; if (!n) return;
   if (e.target.closest('[data-tg]')) { S.sel = id; toggleFold(n); S.flagFocus = true; draw(); return; }
   if (e.target.closest('[data-att]')) { selectNode(id, false); openFiles(); return; }
+  if (e.target.closest('[data-copy]')) { selectNode(id, true); copyStep(n); return; }
   selectNode(id, true);
 });
 canvas.addEventListener('dblclick', function (e) {
-  var g = e.target.closest && e.target.closest('.node'); if (!g) return;
+  var g = e.target.closest && e.target.closest('.node'); if (!g || e.target.closest('[data-copy]')) return;
   selectNode(g.getAttribute('data-id'), false); nodeText.focus(); nodeText.select();
 });
 // перетаскивание: дерево за корень, холст за пустое место (мышью)
@@ -676,7 +776,7 @@ canvas.addEventListener('pointerdown', function (e) {
   if (e.button !== 0) return;
   var g = e.target.closest && e.target.closest('.node');
   if (g) {
-    if (!g.classList.contains('root') || e.target.closest('[data-tg],[data-att]')) return;
+    if (!g.classList.contains('root') || e.target.closest('[data-tg],[data-att],[data-copy]')) return;
     var id = g.getAttribute('data-id'), q = Ly[id]; if (!q) return;
     drag = { kind: 'tree', id: id, sx: e.clientX, sy: e.clientY, ox: q.ax, oy: q.ay, moved: false, pid: e.pointerId };
   } else if (e.pointerType === 'mouse') {
@@ -734,6 +834,7 @@ canvas.addEventListener('keydown', function (e) {
   var n = cur(), ent = n && S.ix[n.id], q = n && Ly[n.id]; if (!n || !q) return;
   var k = e.key, handled = true;
   if (e.altKey && /^Arrow/.test(k)) moveTree(k === 'ArrowLeft' ? -24 : k === 'ArrowRight' ? 24 : 0, k === 'ArrowUp' ? -24 : k === 'ArrowDown' ? 24 : 0);
+  else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyC' && treeOf(n).pt) copyStep(n);
   else if (/^Arrow/.test(k)) navKey(k, n, ent, q);
   else if (k === 'Enter' && (e.ctrlKey || e.metaKey)) addNode(true);
   else if (k === 'Insert') addNode(true);
@@ -842,7 +943,7 @@ function findNodes(q) {
   S.map.roots.forEach(function (r) {
     (function w(n) {
       var file = (n.a || []).filter(function (a) { return a.n.toLowerCase().indexOf(q) >= 0; })[0];
-      if (n.t.toLowerCase().indexOf(q) >= 0 || file) out.push({ n: n, t: r, file: file });
+      if ((n.t + '\n' + (n.p || '') + '\n' + (n.r || '')).toLowerCase().indexOf(q) >= 0 || file) out.push({ n: n, t: r, file: file });
       n.c.forEach(w);
     })(r);
   });
@@ -1001,7 +1102,8 @@ function useTemplate(tp, add) {
     var a = g.getBoundingClientRect(), c = canvas.getBoundingClientRect();
     canvas.scrollLeft += a.left + a.width / 2 - c.left - c.width / 2; canvas.scrollTop += a.top + a.height / 2 - c.top - c.height / 2;
   }
-  say('Шаблон «' + tp.name + '» ' + (add ? 'добавлен деревом' : 'открыт новой картой') + '. Нажмите на серую подсказку и впишите свой ответ в поле внизу.');
+  say(tp.root.pt ? 'Цепочка промтов готова. Значок на шаге копирует его промт; тексты правятся в поле внизу.' :
+    'Шаблон «' + tp.name + '» ' + (add ? 'добавлен деревом' : 'открыт новой картой') + '. Нажмите на серую подсказку и впишите свой ответ в поле внизу.');
 }
 function renderTemplates() {
   var ul = $('tplList'); ul.textContent = ''; $('tplMsg').textContent = ''; $('tplMsg').className = 'msg';
@@ -1027,7 +1129,18 @@ function mdOf() {
   var out = [];
   S.map.roots.forEach(function (r, i) {
     out.push((i ? '\n' : '') + '# ' + r.t + fileNames(r));
-    (function w(n, d) { n.c.forEach(function (k) { out.push(new Array(d + 1).join('  ') + '- ' + k.t + fileNames(k)); w(k, d + 1); }); })(r, 0);
+    function body(n, pad) {
+      if (!r.pt) return;
+      [['p', ''], ['r', 'Ответ:']].forEach(function (f) {
+        if (!n[f[0]]) return;
+        out.push('');
+        if (f[1]) out.push(pad + f[1]);
+        n[f[0]].split('\n').forEach(function (l) { out.push(pad + '> ' + l); });
+        out.push('');
+      });
+    }
+    body(r, '');
+    (function w(n, d) { n.c.forEach(function (k) { var pad = new Array(d + 1).join('  '); out.push(pad + '- ' + k.t + fileNames(k)); body(k, pad + '  '); w(k, d + 1); }); })(r, 0);
   });
   return out.join('\n') + '\n';
 }
@@ -1040,6 +1153,8 @@ function jsonOf(withFiles) {
   function strip(n) {
     var o = { t: n.t, o: n.o };
     if (n.h) o.h = true;
+    if (n.p) o.p = n.p;
+    if (n.r) o.r = n.r;
     if (typeof n.k === 'number') o.k = n.k;
     if (n.s) o.s = n.s;
     if (n.d) o.d = n.d;
@@ -1051,7 +1166,7 @@ function jsonOf(withFiles) {
     o.c = n.c.map(strip);
     return o;
   }
-  var roots = S.map.roots.map(function (r) { var o = strip(r); o.dir = dirOf(r); if (typeof r.x === 'number') { o.x = Math.round(r.x); o.y = Math.round(r.y); } return o; });
+  var roots = S.map.roots.map(function (r) { var o = strip(r); o.dir = dirOf(r); if (r.pt) o.pt = true; if (typeof r.x === 'number') { o.x = Math.round(r.x); o.y = Math.round(r.y); } return o; });
   return Promise.all(jobs).then(function () { return JSON.stringify({ title: S.map.title, roots: roots }, null, 2); });
 }
 function filesTotal() { var s = 0; S.map.roots.forEach(function (r) { (function w(n) { (n.a || []).forEach(function (a) { s += a.s || 0; }); n.c.forEach(w); })(r); }); return s; }
@@ -1087,7 +1202,7 @@ function svgString() {
   c.setAttribute('xmlns', NS); c.setAttribute('width', W); c.setAttribute('height', H);
   c.removeAttribute('role'); c.removeAttribute('aria-label');
   c.querySelectorAll('[tabindex]').forEach(function (g) { g.removeAttribute('tabindex'); });
-  c.querySelectorAll('.frame').forEach(function (f) { f.remove(); });
+  c.querySelectorAll('.frame,.cp').forEach(function (f) { f.remove(); });
   var bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', W); bg.setAttribute('height', H); bg.setAttribute('fill', cs.getPropertyValue('--bg').trim());
   c.insertBefore(bg, st.nextSibling);
   return new XMLSerializer().serializeToString(c);

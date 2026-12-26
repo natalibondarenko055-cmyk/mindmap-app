@@ -55,6 +55,16 @@
       <input id="nodeText" type="text" maxlength="120" autocomplete="off" placeholder="Текст узла" aria-describedby="status">
       <button class="btn sec" id="copyNode" type="button" aria-label="Копировать текст узла" title="Копировать текст узла">Копировать</button>
     </div>
+    <div class="prm" id="prm" role="group" aria-label="Промт" hidden>
+      <div class="prm-h">
+        <div class="seg">
+          <button class="btn sec" id="tabP" type="button" aria-pressed="true">Промт</button>
+          <button class="btn sec" id="tabR" type="button" aria-pressed="false">Ответ</button>
+        </div>
+        <button class="btn sec" id="cpChain" type="button" title="Копировать все шаги ветки одним текстом" aria-label="Копировать всю цепочку">Вся цепочка ⧉</button>
+      </div>
+      <textarea id="prmText" rows="4"></textarea>
+    </div>
     <div class="acts" role="group" aria-label="Узел">
       <button class="btn" id="addChild" type="button">+ Ветка</button>
       <button class="btn sec" id="addSib" type="button">+ Рядом</button>
@@ -68,6 +78,7 @@
     </div>
     <div class="acts tree" role="group" aria-label="Дерево">
       <button class="btn" id="addTree" type="button" title="Добавить на эту страницу ещё одно дерево мысли"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Дерево</button>
+      <button class="btn sec" id="addChain" type="button" title="Добавить дерево с цепочкой каскадных промтов"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Цепочка промтов</button>
       <button class="btn sec" id="barTpl" type="button">Шаблоны</button>
       <span class="lbl" id="dirLbl">Всё дерево</span>
       <div class="seg" role="group" aria-labelledby="dirLbl">
@@ -176,6 +187,7 @@
     <li>Нажмите на узел, чтобы выбрать его; значок «−» / «+» справа сворачивает ветку. Пустое место на холсте можно тянуть мышью.</li>
     <li>Текст выбранного узла меняется в поле внизу. Новые узлы создаются кнопками «+ Ветка» и «+ Рядом».</li>
     <li><b>Шаблоны.</b> Кнопка «Шаблоны» создаёт готовую схему. Серый узел с пунктиром — подсказка: первый ввод заменяет её вашим текстом.</li>
+    <li><b>Цепочка промтов.</b> Кнопка «Цепочка промтов» добавляет дерево шагов: дочерний узел — следующий шаг, соседний — вариант. Значок на шаге копирует его промт одним нажатием (или <kbd>Ctrl+C</kbd>), значок на центральном узле — всю цепочку. Сохраните ответ нейросети на вкладке «Ответ», и он подставится в следующий шаг вместо <kbd>{{ответ}}</kbd>. Общий контекст центрального узла добавляется к каждому промту.</li>
     <li><b>Несколько деревьев.</b> Кнопка «Дерево» добавляет на страницу новое дерево мысли. Центральный узел можно перетащить; с клавиатуры — <kbd>Alt</kbd>+стрелки. Ветку первого уровня кнопка «←» выносит в отдельное дерево, а «→» у корня вкладывает дерево в верхнее.</li>
     <li><b>Направление ветвей.</b> Выберите центральный узел, чтобы повернуть всё дерево: вправо, влево, в обе стороны, вниз, вверх. Выберите любую ветвь, чтобы направить только её: например, одну вверх, другую влево. «Повернуть» крутит выбранное на 90°.</li>
     <li><b>Поиск</b> (<kbd>Ctrl+F</kbd>) ищет по тексту узлов и названиям файлов во всех деревьях.</li>
