@@ -223,20 +223,33 @@ function openMap(m) {
   setTimeout(function () { if (S.map === m) gcFiles(m); }, 1500);
 }
 
-// Файл карты с ключом key пополняет уже сохранённую карту с тем же ключом: добавляются только новые ветки,
-// правки пользователя не затираются.
+// Файл карты с ключом key пополняет уже сохранённую карту с тем же ключом: добавляются только новые узлы и деревья,
+// правки пользователя не затираются. Узлы сопоставляются по тексту внутри одного родителя.
 function mergeByKey(m) {
   if (!m.key || m._files.length) return m;
   saveNow();
   var old = null;
   readIndex().some(function (x) { var s = loadMap(x.id); if (s && s.key === m.key) old = s; return !!old; });
   if (!old) return m;
-  var total = 0, have = {};
+  var total = 0;
   function size(n) { return n.c.reduce(function (a, k) { return a + size(k); }, 1); }
-  old.roots.forEach(function (r) { total += size(r); r.c.forEach(function (k) { have[k.t] = 1; }); });
-  m.roots[0].c.forEach(function (k) {
+  function add(list, k) {
     var s = size(k);
-    if (!have[k.t] && total + s <= MAX_NODES) { old.roots[0].c.push(k); old.roots[0].o = true; total += s; }
+    if (total + s > MAX_NODES) return;
+    list.push(k); total += s;
+  }
+  function merge(into, from) {
+    from.c.forEach(function (k) {
+      var same = into.c.filter(function (x) { return x.t === k.t; })[0];
+      if (same) merge(same, k); else { add(into.c, k); into.o = true; }
+    });
+  }
+  old.roots.forEach(function (r) { total += size(r); });
+  m.roots.forEach(function (r, i) {
+    // первое дерево считаем тем же, даже если его корень переименовали
+    var same = old.roots.filter(function (x) { return x.t === r.t; })[0] || (i === 0 ? old.roots[0] : null);
+    if (same) merge(same, r);
+    else { delete r.x; delete r.y; add(old.roots, r); }
   });
   old._files = [];
   return old;
