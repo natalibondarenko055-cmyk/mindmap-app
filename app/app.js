@@ -72,7 +72,7 @@ function branchOf(n) {
 // ---------- сообщения ----------
 var toastT = 0;
 function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('show'); }, 2200); }
-function say(t, err) { statusEl.textContent = t; statusEl.className = 'status' + (err ? ' err' : ''); }
+function say(t, err) { statusEl.textContent = t; statusEl.className = 'status' + (err ? ' err' : ''); if (err && document.body.classList.contains('hide')) toast(t); }
 
 // ---------- файлы-вложения (IndexedDB, запасной вариант: память вкладки) ----------
 var memFiles = {}, dbP = null, filesPersist = true;
@@ -283,7 +283,7 @@ function addNode(asChild) {
     S.sel = k.id;
   });
   say(treeOf(k).pt ? 'Добавлен шаг. Впишите название, затем текст промта в поле ниже.' : 'Добавлен узел. Введите название и нажмите Enter.');
-  nodeText.focus(); nodeText.select();
+  editText();
 }
 function addTree(r, quiet) {
   var n = cur(), t = n ? treeOf(n) : null;
@@ -293,7 +293,7 @@ function addTree(r, quiet) {
   }
   mutate(function () { S.map.roots.splice(t ? S.map.roots.indexOf(t) + 1 : S.map.roots.length, 0, r); S.sel = r.id; });
   S.flagFocus = false;
-  if (!quiet) { say('Добавлено новое дерево (всего ' + S.map.roots.length + '). Введите название и нажмите Enter.'); nodeText.focus(); nodeText.select(); }
+  if (!quiet) { say('Добавлено новое дерево (всего ' + S.map.roots.length + '). Введите название и нажмите Enter.'); editText(); }
 }
 function move(kind) {
   var n = cur(), e = n && S.ix[n.id], p = e && e.p; if (!e) return;
@@ -787,8 +787,41 @@ $('zOut').addEventListener('click', function () { setZoom(S.z / 1.2); });
 $('zFit').addEventListener('click', function () { fit(true); });
 $('mapTitle').addEventListener('input', function () { if (S.map) { S.map.title = $('mapTitle').value.slice(0, 80); scheduleSave(); } });
 $('mapTitle').addEventListener('blur', function () { if (S.map && !S.map.title.trim()) { S.map.title = 'Без названия'; $('mapTitle').value = S.map.title; scheduleSave(); } });
-// высота нижней панели нужна для положения подсказки
-function setBarH() { root.style.setProperty('--barh', $('bar').offsetHeight + 'px'); }
+// вид панели: где стоит (dock), уменьшена (mini), свёрнута (hide)
+var view = { dock: 'bottom', mini: false, hide: false };
+try {
+  var pv = JSON.parse(store.get('mm:panel') || '{}');
+  if (pv.dock === 'left' || pv.dock === 'right') view.dock = pv.dock;
+  view.mini = pv.mini === true; view.hide = pv.hide === true;
+} catch (e) { /* испорченная запись: остаётся вид по умолчанию */ }
+var wide = window.matchMedia('(min-width:721px)');
+function applyView() {
+  var b = document.body;
+  b.setAttribute('data-dock', view.dock);
+  b.classList.toggle('mini', view.mini); b.classList.toggle('hide', view.hide);
+  document.querySelectorAll('button[data-dock]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-dock') === view.dock)); });
+  var m = view.mini ? 'Вернуть обычный размер панели' : 'Уменьшить панель';
+  $('pMini').setAttribute('aria-pressed', String(view.mini)); $('pMini').title = m; $('pMini').setAttribute('aria-label', m);
+  $('pHide').setAttribute('aria-expanded', String(!view.hide));
+  $('pHide').title = view.hide ? 'Показать панель управления' : 'Свернуть панель управления';
+  $('pHideLbl').textContent = view.hide ? 'Панель' : 'Свернуть';
+  setBarH();
+}
+function setView(patch) {
+  for (var k in patch) view[k] = patch[k];
+  store.set('mm:panel', JSON.stringify(view));
+  applyView(); if (S.map) draw();
+}
+// поле текста узла: свёрнутую панель сначала раскрываем
+function editText() { if (view.hide) setView({ hide: false }); nodeText.focus(); nodeText.select(); }
+document.querySelectorAll('button[data-dock]').forEach(function (x) { x.addEventListener('click', function () { setView({ dock: x.getAttribute('data-dock') }); }); });
+$('pMini').addEventListener('click', function () { setView({ mini: !view.mini }); });
+$('pHide').addEventListener('click', function () { setView({ hide: !view.hide }); });
+// высота нижней панели нужна для положения подсказки и кнопок масштаба
+function setBarH() {
+  var side = view.dock !== 'bottom' && wide.matches && !view.hide;
+  root.style.setProperty('--barh', (side ? 0 : view.hide ? 52 : $('bar').offsetHeight) + 'px');
+}
 if (window.ResizeObserver) new ResizeObserver(setBarH).observe($('bar')); else window.addEventListener('resize', setBarH);
 
 // клик по холсту
@@ -803,7 +836,7 @@ canvas.addEventListener('click', function (e) {
 });
 canvas.addEventListener('dblclick', function (e) {
   var g = e.target.closest && e.target.closest('.node'); if (!g || e.target.closest('[data-copy]')) return;
-  selectNode(g.getAttribute('data-id'), false); nodeText.focus(); nodeText.select();
+  selectNode(g.getAttribute('data-id'), false); editText();
 });
 // перетаскивание: дерево за корень, холст за пустое место (мышью)
 var drag = null;
@@ -874,7 +907,7 @@ canvas.addEventListener('keydown', function (e) {
   else if (k === 'Enter' && (e.ctrlKey || e.metaKey)) addNode(true);
   else if (k === 'Insert') addNode(true);
   else if (k === 'Enter') { if (ent.p) addNode(false); else addNode(true); }
-  else if (k === 'F2') { nodeText.focus(); nodeText.select(); }
+  else if (k === 'F2') { editText(); }
   else if (k === ' ') toggleFold();
   else if (k === 'Delete' || k === 'Backspace') delNode();
   else handled = false;
@@ -1056,7 +1089,7 @@ function newBlank() {
   if (S.map) saveNow();
   var r = mk('Главная мысль'); r.dir = 'right';
   openMap({ id: uid(), title: 'Новая карта', roots: [r], updated: Date.now() });
-  nodeText.focus(); nodeText.select(); say('Пустая карта создана. Введите название главной мысли и нажмите Enter.');
+  editText(); say('Пустая карта создана. Введите название главной мысли и нажмите Enter.');
 }
 function newFromText(text) {
   var r = parseText(text); if (!r) return null;
@@ -1329,12 +1362,12 @@ function validOwn(m) { // сохранённая карта: сохраняем 
   var v = validMap(m); if (!v) return m; v.id = m.id; delete v._files; return v;
 }
 (function start() {
+  applyView();
   var idx = readIndex(), m = null, last = store.get('mm:last');
   if (last) m = loadMap(last);
   if (!m && idx.length) m = loadMap(idx[0].id);
   if (m) { m = validOwn(m); openMap(m); }
   else { var r = parseText(SAMPLE); openMap({ id: uid(), title: 'Пример: запуск продукта', roots: [r], updated: Date.now() }); say('Это пример карты. Нажмите на узел, чтобы править его, или добавьте ещё одно дерево кнопкой «Дерево».'); }
-  setBarH();
   canvas.focus();
   if (IN_VSCODE) startBridge();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});

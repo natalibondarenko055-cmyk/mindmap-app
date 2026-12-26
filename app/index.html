@@ -23,6 +23,11 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></symbol>
+  <symbol id="i-dock-left" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM10 5v14"/></symbol>
+  <symbol id="i-dock-bottom" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 14h16"/></symbol>
+  <symbol id="i-dock-right" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM14 5v14"/></symbol>
+  <symbol id="i-small" viewBox="0 0 24 24"><path d="M4 10h6V4M20 14h-6v6M10 10 4 4M14 14l6 6"/></symbol>
+  <symbol id="i-hide" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 </svg>
 
 <header class="top">
@@ -49,7 +54,14 @@
 <main id="canvas" aria-label="Холст интеллект-карты" tabindex="-1"></main>
 
 <section class="bar" id="bar" aria-label="Правка выбранного узла и дерева">
-  <div class="bar-in">
+  <div class="ph" role="group" aria-label="Вид панели управления">
+    <button class="btn sec ic" type="button" data-dock="left" aria-pressed="false" aria-label="Панель слева" title="Панель слева"><svg class="i" aria-hidden="true"><use href="#i-dock-left"/></svg></button>
+    <button class="btn sec ic" type="button" data-dock="bottom" aria-pressed="false" aria-label="Панель внизу" title="Панель внизу"><svg class="i" aria-hidden="true"><use href="#i-dock-bottom"/></svg></button>
+    <button class="btn sec ic" type="button" data-dock="right" aria-pressed="false" aria-label="Панель справа" title="Панель справа"><svg class="i" aria-hidden="true"><use href="#i-dock-right"/></svg></button>
+    <button class="btn sec ic" type="button" id="pMini" aria-pressed="false" aria-label="Уменьшить панель" title="Уменьшить панель"><svg class="i" aria-hidden="true"><use href="#i-small"/></svg></button>
+    <button class="btn sec" type="button" id="pHide" aria-expanded="true" aria-controls="barIn" title="Свернуть панель управления"><svg class="i" aria-hidden="true"><use href="#i-hide"/></svg><span id="pHideLbl">Свернуть</span></button>
+  </div>
+  <div class="bar-in" id="barIn">
     <label class="sr" for="nodeText">Текст выбранного узла</label>
     <div class="fld">
       <input id="nodeText" type="text" maxlength="120" autocomplete="off" placeholder="Текст узла" aria-describedby="status">
@@ -194,6 +206,7 @@
     <li><b>Файлы.</b> Кнопка «Файлы» прикрепляет документы и картинки к узлу. Файл можно перетащить на узел или вставить из буфера (<kbd>Ctrl+V</kbd>). У узла с вложениями есть значок скрепки.</li>
     <li>Стрелки на клавиатуре — переход по карте в направлении ветвей. <kbd>Enter</kbd> — узел рядом, <kbd>Ctrl+Enter</kbd> или <kbd>Insert</kbd> — ветка внутрь, <kbd>F2</kbd> — переименовать, <kbd>Пробел</kbd> — свернуть/развернуть, <kbd>Delete</kbd> — удалить.</li>
     <li><kbd>Ctrl+Z</kbd> — отменить, <kbd>Ctrl+Y</kbd> или <kbd>Ctrl+Shift+Z</kbd> — вернуть. Колёсико с <kbd>Ctrl</kbd> и щипок двумя пальцами меняют масштаб.</li>
+    <li><b>Панель управления.</b> Значки над ней ставят панель слева, внизу или справа, уменьшают или сворачивают её. На узком экране панель всегда внизу. Выбор запоминается.</li>
     <li>Карты сохраняются автоматически на этом устройстве. Резервная копия — экспорт в JSON.</li>
   </ul>
 </dialog>

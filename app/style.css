@@ -159,4 +159,44 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
   /* масштаб переезжает на холст, чтобы шапка занимала два ряда */
   .top .zoom{position:fixed;right:8px;bottom:calc(var(--barh,160px) + 8px);z-index:10;box-shadow:var(--shadow)}
 }
+/* вид панели управления: уменьшенная, свёрнутая, слева или справа */
+.ph{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin-bottom:6px}
+.ph .btn{min-height:32px;min-width:36px;padding:4px 8px;font-size:.85rem}
+.ph .btn.ic{width:36px;padding:4px 0}
+.ph .i{width:18px;height:18px}
+[data-dock]:not(button){--side:340px}
+.mini .bar{padding-top:4px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+.mini .ph{margin-bottom:4px}
+.mini .bar-in,.mini .fld,.mini .acts,.mini .prm{gap:4px}
+.mini .acts.tree{padding-top:4px}
+.mini .bar-in .btn{min-height:32px;min-width:32px;padding:4px 8px;font-size:.85rem;border-radius:8px}
+.mini .bar-in .btn.ic,.mini .bar-in .sw .btn{width:32px;padding:0}
+.mini .bar-in .i{width:16px;height:16px}
+.mini .bar-in .sw .btn.auto{width:auto;padding:0 6px;font-size:.75rem}
+.mini .sw .dot{width:16px;height:16px}
+.mini #nodeText{min-height:32px;padding:4px 10px}
+.mini #prmText{height:64px}
+.mini .lbl{font-size:.72rem}
+.mini .status{font-size:.8rem;margin-top:4px}
+.hide .bar{position:fixed;left:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:10;padding:0;border:0;background:none}
+.hide .ph{margin:0}
+.hide .ph .btn{min-height:44px;box-shadow:var(--shadow)}
+.hide .ph [data-dock],.hide #pMini,.hide .bar-in{display:none}
+.hide #pHide .i{transform:rotate(180deg)}
+/* свёрнутая панель: сообщения остаются только для программ чтения с экрана */
+.hide .status{position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:721px){
+  .hide[data-dock="right"] .bar{left:auto;right:8px}
+  body:not(.hide):is([data-dock="left"],[data-dock="right"]){display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:var(--side) minmax(0,1fr)}
+  body:not(.hide)[data-dock="right"]{grid-template-columns:minmax(0,1fr) var(--side)}
+  body.mini[data-dock]{--side:300px}
+  body:not(.hide):is([data-dock="left"],[data-dock="right"]) .top{grid-area:1/1/2/-1}
+  body:not(.hide):is([data-dock="left"],[data-dock="right"]) #canvas{grid-row:2;grid-column:2}
+  body:not(.hide):is([data-dock="left"],[data-dock="right"]) .bar{grid-row:2;grid-column:1;overflow-y:auto;border-top:0;border-right:1px solid var(--line)}
+  body:not(.hide)[data-dock="right"] #canvas{grid-column:1}
+  body:not(.hide)[data-dock="right"] .bar{grid-column:2;border-right:0;border-left:1px solid var(--line)}
+  body:not(.hide):is([data-dock="left"],[data-dock="right"]) .acts{flex-wrap:wrap;overflow:visible}
+  body:not(.hide):is([data-dock="left"],[data-dock="right"]) .sw{flex-wrap:wrap;max-width:100%}
+}
+@media (max-width:720px){.ph [data-dock]{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
