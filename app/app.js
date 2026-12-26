@@ -793,11 +793,13 @@ try {
   var pv = JSON.parse(store.get('mm:panel') || '{}');
   if (pv.dock === 'left' || pv.dock === 'right') view.dock = pv.dock;
   view.mini = pv.mini === true; view.hide = pv.hide === true;
+  if (pv.prmH > 0) view.prmH = pv.prmH;
 } catch (e) { /* испорченная запись: остаётся вид по умолчанию */ }
 var wide = window.matchMedia('(min-width:721px)');
 function applyView() {
   var b = document.body;
   b.setAttribute('data-dock', view.dock);
+  $('prmText').style.height = view.prmH ? view.prmH + 'px' : '';
   b.classList.toggle('mini', view.mini); b.classList.toggle('hide', view.hide);
   document.querySelectorAll('button[data-dock]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-dock') === view.dock)); });
   var m = view.mini ? 'Вернуть обычный размер панели' : 'Уменьшить панель';
@@ -817,6 +819,31 @@ function editText() { if (view.hide) setView({ hide: false }); nodeText.focus();
 document.querySelectorAll('button[data-dock]').forEach(function (x) { x.addEventListener('click', function () { setView({ dock: x.getAttribute('data-dock') }); }); });
 $('pMini').addEventListener('click', function () { setView({ mini: !view.mini }); });
 $('pHide').addEventListener('click', function () { setView({ hide: !view.hide }); });
+// размер поля промта: ручку тянут мышью или пальцем, с клавиатуры — стрелки
+var grip = $('prmGrip'), sizing = null;
+function sideDock() { return view.dock !== 'bottom' && wide.matches; }
+function sizePrm(h) {
+  var t = $('prmText');
+  // внизу панель не должна вытеснить шапку и холст целиком
+  var max = sideDock() ? window.innerHeight * 0.7 : window.innerHeight - document.querySelector('.top').offsetHeight - ($('bar').offsetHeight - t.offsetHeight) - 80;
+  t.style.height = Math.round(Math.max(44, Math.min(h, max))) + 'px';
+}
+function keepPrm() { view.prmH = parseInt($('prmText').style.height, 10); store.set('mm:panel', JSON.stringify(view)); }
+grip.addEventListener('pointerdown', function (e) {
+  if (e.button) return;
+  e.preventDefault(); grip.setPointerCapture(e.pointerId);
+  sizing = { y: e.clientY, h: $('prmText').offsetHeight, k: sideDock() ? 1 : -1, moved: false };
+});
+grip.addEventListener('pointermove', function (e) { if (sizing) { sizing.moved = true; sizePrm(sizing.h + sizing.k * (e.clientY - sizing.y)); } });
+function sizeEnd() { if (sizing && sizing.moved) keepPrm(); sizing = null; }
+grip.addEventListener('pointerup', sizeEnd);
+grip.addEventListener('pointercancel', sizeEnd);
+grip.addEventListener('keydown', function (e) {
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault();
+  sizePrm($('prmText').offsetHeight + ((e.key === 'ArrowDown') === sideDock() ? 24 : -24)); keepPrm();
+});
+grip.addEventListener('dblclick', function () { delete view.prmH; $('prmText').style.height = ''; store.set('mm:panel', JSON.stringify(view)); });
 // высота нижней панели нужна для положения подсказки и кнопок масштаба
 function setBarH() {
   var side = view.dock !== 'bottom' && wide.matches && !view.hide;

@@ -103,7 +103,15 @@ dialog.wide{width:min(760px,calc(100vw - 24px))}
 .prm{display:flex;flex-direction:column;gap:6px}
 .prm[hidden],.seg .btn[hidden]{display:none}
 .prm-h{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
-#prmText{min-height:64px;max-height:40dvh;height:104px}
+#prmText{min-height:44px;height:104px;resize:none}
+/* ручка размера: внизу панели она над полем (поле растёт вверх), сбоку — под полем */
+.grip{order:1;display:flex;align-items:center;justify-content:center;height:18px;cursor:ns-resize;touch-action:none;border-radius:6px}
+.grip::before{content:"";width:56px;height:5px;border-radius:3px;background:var(--muted);opacity:.55}
+.grip:hover::before,.grip:focus-visible::before{background:var(--accent);opacity:1}
+#prmText{order:2}
+@media (min-width:721px){
+  [data-dock="left"]:not(.hide) .grip,[data-dock="right"]:not(.hide) .grip{order:3}
+}
 @media (max-height:640px),(max-width:560px){#prmText{height:72px}.prm-h .btn{padding:8px 10px;font-size:.9rem}}
 .node .cp{cursor:copy}
 .node .cp rect{fill:var(--surface);stroke:var(--c);stroke-width:1.5}
