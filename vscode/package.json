@@ -1,0 +1,23 @@
+{
+  "name": "mindmap-connector",
+  "displayName": "Интеллект-карты",
+  "description": "Приложение интеллект-карт внутри VS Code: карта из выделенного текста, экспорт в папку проекта.",
+  "version": "1.0.0",
+  "publisher": "local",
+  "license": "UNLICENSED",
+  "repository": { "type": "git", "url": "https://github.com/natalibondarenko055-cmyk/mindmap-app" },
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "mindmap.open", "title": "Открыть приложение", "category": "Интеллект-карты" },
+      { "command": "mindmap.fromText", "title": "Построить карту из выделения или файла", "category": "Интеллект-карты" }
+    ],
+    "menus": {
+      "editor/context": [ { "command": "mindmap.fromText", "group": "z_mindmap@1" } ],
+      "explorer/context": [ { "command": "mindmap.fromText", "when": "resourceExtname =~ /^\\.(md|txt|json)$/i", "group": "z_mindmap@1" } ]
+    }
+  }
+}

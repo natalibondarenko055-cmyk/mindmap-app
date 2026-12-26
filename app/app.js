@@ -14,6 +14,7 @@ var COLORS = ['Синий', 'Бирюзовый', 'Янтарный', 'Пурп�
 var OPEN_OK = /^(image\/(png|jpeg|gif|webp)|application\/pdf|text\/plain|audio\/(mpeg|ogg|wav)|video\/(mp4|webm))$/;
 var SAMPLE = 'Запуск продукта\n  Задачи: лендинг, тест цены, заявки\n  Каналы: почта, партнёры, контекстная реклама\n  Риски\n    - сроки подрядчика\n    - рост цен на рекламу\n  Метрики: заявки, конверсия, цена заявки';
 
+var IN_VSCODE = window.parent !== window && /[?&]vscode=1(&|$)/.test(location.search);
 var $ = function (id) { return document.getElementById(id); };
 var root = document.documentElement;
 
@@ -1172,6 +1173,7 @@ function jsonOf(withFiles) {
 function filesTotal() { var s = 0; S.map.roots.forEach(function (r) { (function w(n) { (n.a || []).forEach(function (a) { s += a.s || 0; }); n.c.forEach(w); })(r); }); return s; }
 function fname(ext) { return (S.map.title || 'karta').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '').slice(0, 40).toLowerCase() + '.' + ext; }
 function download(blob, name) {
+  if (IN_VSCODE) { window.parent.postMessage({ type: 'mm:save', name: name, blob: blob }, '*'); $('expMsg').textContent = 'Выберите в VS Code, куда сохранить «' + name + '».'; $('expMsg').className = 'msg'; return; }
   try {
     var u = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -1258,6 +1260,36 @@ var th = store.get('mm:theme');
 setTheme(th === 'dark' || th === 'light' ? th : (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), false);
 $('btnTheme').addEventListener('click', function () { setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true); if (S.map) draw(); });
 
+// ---------- мост с расширением VS Code ----------
+// Включается только по адресу с ?vscode=1 внутри рамки. Принимает сообщения лишь от родительского окна и всегда создаёт новую карту, не меняя существующие.
+function startBridge() {
+  $('btnInstall').hidden = true;
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (e.source !== window.parent || !d) return;
+    if (d.type === 'mm:text' && typeof d.text === 'string') {
+      document.querySelectorAll('dialog[open]').forEach(closeDlg);
+      var m = newFromText(d.text.slice(0, 20000));
+      if (!m) { toast('В тексте нет строк для карты'); return; }
+      if (d.title) { m.title = String(d.title).slice(0, 80); $('mapTitle').value = m.title; saveNow(); }
+      say('Карта построена из текста VS Code (' + countAll() + ' узл.).');
+    } else if (d.type === 'mm:json' && typeof d.text === 'string') {
+      var j = null;
+      try { j = validMap(JSON.parse(d.text)); } catch (err) {}
+      if (!j) { toast('Это не файл карты'); return; }
+      document.querySelectorAll('dialog[open]').forEach(closeDlg);
+      commitFiles(j).then(function (mm) { openMap(mm); say('Карта открыта из файла проекта.'); });
+    }
+  });
+  // вложения узлов тоже сохраняем через VS Code: обычное скачивание в его окне не работает
+  $('fileList').addEventListener('click', function (e) {
+    var a = e.target.closest('a[download]'); if (!a) return;
+    e.preventDefault();
+    fetch(a.href).then(function (r) { return r.blob(); }).then(function (b) { download(b, a.download); });
+  });
+  window.parent.postMessage({ type: 'mm:ready' }, '*');
+}
+
 // ---------- запуск ----------
 function validOwn(m) { // сохранённая карта: сохраняем id и файлы, чистим структуру
   var v = validMap(m); if (!v) return m; v.id = m.id; delete v._files; return v;
@@ -1270,6 +1302,7 @@ function validOwn(m) { // сохранённая карта: сохраняем 
   else { var r = parseText(SAMPLE); openMap({ id: uid(), title: 'Пример: запуск продукта', roots: [r], updated: Date.now() }); say('Это пример карты. Нажмите на узел, чтобы править его, или добавьте ещё одно дерево кнопкой «Дерево».'); }
   setBarH();
   canvas.focus();
+  if (IN_VSCODE) startBridge();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 })();
