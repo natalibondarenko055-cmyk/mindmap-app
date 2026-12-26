@@ -190,7 +190,9 @@ function validMap(m) {
   var budget = { n: MAX_NODES, files: [] }, roots = [];
   src.slice(0, 50).forEach(function (r) { var s = sanitize(r, budget, true); if (s) roots.push(s); });
   if (!roots.length) return null;
-  return { id: uid(), title: String(m.title || roots[0].t || 'Без названия').slice(0, 80), roots: roots, updated: Date.now(), _files: budget.files };
+  var v = { id: uid(), title: String(m.title || roots[0].t || 'Без названия').slice(0, 80), roots: roots, updated: Date.now(), _files: budget.files };
+  if (typeof m.key === 'string' && /^[a-z0-9-]{1,40}$/.test(m.key)) v.key = m.key;
+  return v;
 }
 // сохраняем встроенные в JSON файлы в хранилище, затем открываем карту
 function commitFiles(m) {
@@ -219,6 +221,25 @@ function openMap(m) {
   draw(); fit(); updUi(); say('');
   saveNow();
   setTimeout(function () { if (S.map === m) gcFiles(m); }, 1500);
+}
+
+// Файл карты с ключом key пополняет уже сохранённую карту с тем же ключом: добавляются только новые ветки,
+// правки пользователя не затираются.
+function mergeByKey(m) {
+  if (!m.key || m._files.length) return m;
+  saveNow();
+  var old = null;
+  readIndex().some(function (x) { var s = loadMap(x.id); if (s && s.key === m.key) old = s; return !!old; });
+  if (!old) return m;
+  var total = 0, have = {};
+  function size(n) { return n.c.reduce(function (a, k) { return a + size(k); }, 1); }
+  old.roots.forEach(function (r) { total += size(r); r.c.forEach(function (k) { have[k.t] = 1; }); });
+  m.roots[0].c.forEach(function (k) {
+    var s = size(k);
+    if (!have[k.t] && total + s <= MAX_NODES) { old.roots[0].c.push(k); old.roots[0].o = true; total += s; }
+  });
+  old._files = [];
+  return old;
 }
 
 // ---------- история ----------
@@ -1068,7 +1089,7 @@ $('fileJson').addEventListener('change', function () {
     var m = null;
     try { m = validMap(JSON.parse(fr.result)); } catch (e) {}
     if (!m) { toast('Это не файл карты'); return; }
-    commitFiles(m).then(function (mm) { saveNow(); openMap(mm); closeDlg($('dlgMaps')); say('Карта открыта из файла.'); });
+    commitFiles(mergeByKey(m)).then(function (mm) { saveNow(); openMap(mm); closeDlg($('dlgMaps')); say('Карта открыта из файла.'); });
   };
   fr.readAsText(f);
 });
@@ -1168,7 +1189,7 @@ function jsonOf(withFiles) {
     return o;
   }
   var roots = S.map.roots.map(function (r) { var o = strip(r); o.dir = dirOf(r); if (r.pt) o.pt = true; if (typeof r.x === 'number') { o.x = Math.round(r.x); o.y = Math.round(r.y); } return o; });
-  return Promise.all(jobs).then(function () { return JSON.stringify({ title: S.map.title, roots: roots }, null, 2); });
+  return Promise.all(jobs).then(function () { return JSON.stringify({ title: S.map.title, key: S.map.key, roots: roots }, null, 2); });
 }
 function filesTotal() { var s = 0; S.map.roots.forEach(function (r) { (function w(n) { (n.a || []).forEach(function (a) { s += a.s || 0; }); n.c.forEach(w); })(r); }); return s; }
 function fname(ext) { return (S.map.title || 'karta').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '').slice(0, 40).toLowerCase() + '.' + ext; }
@@ -1278,7 +1299,7 @@ function startBridge() {
       try { j = validMap(JSON.parse(d.text)); } catch (err) {}
       if (!j) { toast('Это не файл карты'); return; }
       document.querySelectorAll('dialog[open]').forEach(closeDlg);
-      commitFiles(j).then(function (mm) { openMap(mm); say('Карта открыта из файла проекта.'); });
+      commitFiles(mergeByKey(j)).then(function (mm) { openMap(mm); say('Карта открыта из файла проекта.'); });
     }
   });
   // вложения узлов тоже сохраняем через VS Code: обычное скачивание в его окне не работает
