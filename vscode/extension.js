@@ -92,5 +92,9 @@ exports.activate = (context) => {
   context.subscriptions.push(button,
     vscode.commands.registerCommand('mindmap.open', openPanel),
     vscode.commands.registerCommand('mindmap.fromText', fromText));
+  // карты, созданные Claude (mcp-server.js), открываются сами
+  const watcher = vscode.workspace.createFileSystemWatcher('**/mindmaps/*.mindmap.json');
+  watcher.onDidCreate((uri) => setTimeout(() => fromText(uri), 300));
+  context.subscriptions.push(watcher);
 };
 exports.deactivate = () => {};

@@ -2,7 +2,7 @@
   "name": "mindmap-connector",
   "displayName": "Интеллект-карты",
   "description": "Приложение интеллект-карт внутри VS Code: карта из выделенного текста, экспорт в папку проекта.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "local",
   "license": "UNLICENSED",
   "repository": { "type": "git", "url": "https://github.com/natalibondarenko055-cmyk/mindmap-app" },
