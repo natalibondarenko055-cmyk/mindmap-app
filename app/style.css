@@ -208,4 +208,19 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
   body:not(.hide):is([data-dock="left"],[data-dock="right"]) .sw{flex-wrap:wrap;max-width:100%}
 }
 @media (max-width:720px){.ph [data-dock]{display:none}}
+/* ручка размера всей панели */
+.pgrip{position:sticky;top:-8px;z-index:5;display:flex;align-items:center;justify-content:center;height:20px;margin:-8px 0 2px;background:var(--surface);cursor:ns-resize;touch-action:none}
+.pgrip::before{content:"";width:72px;height:6px;border-radius:3px;background:var(--muted);opacity:.6}
+.pgrip:hover::before,.pgrip:focus-visible::before{background:var(--accent);opacity:1}
+.mini .pgrip{top:-4px;margin-top:-4px}
+.hide .pgrip{display:none}
+body:not(.hide) .bar.sized{display:flex;flex-direction:column;max-height:none}
+.bar.sized>*{flex-shrink:0}
+.bar.sized .bar-in{flex:1 0 auto}
+.bar.sized .prm:not([hidden]),.bar.sized #prmText{flex:1 0 auto}
+@media (min-width:721px){
+  body:not(.hide):is([data-dock="left"],[data-dock="right"]) .pgrip{position:fixed;top:var(--toph,64px);bottom:0;left:calc(var(--side) - 8px);width:16px;height:auto;margin:0;background:none;cursor:ew-resize}
+  body:not(.hide)[data-dock="right"] .pgrip{left:auto;right:calc(var(--side) - 8px)}
+  body:not(.hide):is([data-dock="left"],[data-dock="right"]) .pgrip::before{width:6px;height:72px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

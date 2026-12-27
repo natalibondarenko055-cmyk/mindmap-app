@@ -794,6 +794,8 @@ try {
   if (pv.dock === 'left' || pv.dock === 'right') view.dock = pv.dock;
   view.mini = pv.mini === true; view.hide = pv.hide === true;
   if (pv.prmH > 0) view.prmH = pv.prmH;
+  if (pv.barH > 0) view.barH = pv.barH;
+  if (pv.sideW > 0) view.sideW = pv.sideW;
 } catch (e) { /* испорченная запись: остаётся вид по умолчанию */ }
 var wide = window.matchMedia('(min-width:721px)');
 function applyView() {
@@ -801,6 +803,7 @@ function applyView() {
   b.setAttribute('data-dock', view.dock);
   $('prmText').style.height = view.prmH ? view.prmH + 'px' : '';
   b.classList.toggle('mini', view.mini); b.classList.toggle('hide', view.hide);
+  sizePanel();
   document.querySelectorAll('button[data-dock]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-dock') === view.dock)); });
   var m = view.mini ? 'Вернуть обычный размер панели' : 'Уменьшить панель';
   $('pMini').setAttribute('aria-pressed', String(view.mini)); $('pMini').title = m; $('pMini').setAttribute('aria-label', m);
@@ -845,9 +848,47 @@ grip.addEventListener('keydown', function (e) {
   sizePrm($('prmText').offsetHeight + ((e.key === 'ArrowDown') === sideDock() ? 24 : -24)); keepPrm();
 });
 grip.addEventListener('dblclick', function () { delete view.prmH; $('prmText').style.height = ''; store.set('mm:panel', JSON.stringify(view)); });
+// размер всей панели: внизу тянут верхний край (высота), сбоку — край у холста (ширина)
+var pgrip = $('pGrip'), psizing = null;
+function sizePanel() {
+  var side = sideDock(), bar = $('bar'), h = !side && !view.hide && view.barH;
+  bar.classList.toggle('sized', !!h); bar.style.height = h ? h + 'px' : '';
+  if (side && view.sideW) document.body.style.setProperty('--side', 'min(' + view.sideW + 'px, 70vw)');
+  else document.body.style.removeProperty('--side');
+  pgrip.setAttribute('aria-orientation', side ? 'vertical' : 'horizontal');
+}
+function panelSize() { return sideDock() ? $('bar').offsetWidth : $('bar').offsetHeight; }
+function setPanel(v) {
+  if (sideDock()) view.sideW = Math.round(Math.max(260, Math.min(v, window.innerWidth * 0.7)));
+  else view.barH = Math.round(Math.max(96, Math.min(v, window.innerHeight - document.querySelector('.top').offsetHeight - 60)));
+  sizePanel(); setBarH();
+}
+function keepPanel() { store.set('mm:panel', JSON.stringify(view)); if (S.map) draw(); }
+pgrip.addEventListener('pointerdown', function (e) {
+  if (e.button) return;
+  e.preventDefault(); pgrip.setPointerCapture(e.pointerId);
+  var side = sideDock();
+  psizing = { p: side ? e.clientX : e.clientY, s: panelSize(), k: side && view.dock === 'left' ? 1 : -1, side: side, moved: false };
+});
+pgrip.addEventListener('pointermove', function (e) {
+  if (!psizing) return;
+  psizing.moved = true; setPanel(psizing.s + psizing.k * ((psizing.side ? e.clientX : e.clientY) - psizing.p));
+});
+function panelEnd() { if (psizing && psizing.moved) keepPanel(); psizing = null; }
+pgrip.addEventListener('pointerup', panelEnd);
+pgrip.addEventListener('pointercancel', panelEnd);
+pgrip.addEventListener('keydown', function (e) {
+  var side = sideDock(), more = side ? (view.dock === 'left' ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp';
+  var less = side ? (view.dock === 'left' ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown';
+  if (e.key !== more && e.key !== less) return;
+  e.preventDefault(); setPanel(panelSize() + (e.key === more ? 24 : -24)); keepPanel();
+});
+pgrip.addEventListener('dblclick', function () { delete view[sideDock() ? 'sideW' : 'barH']; sizePanel(); setBarH(); keepPanel(); });
+if (wide.addEventListener) wide.addEventListener('change', applyView);
 // высота нижней панели нужна для положения подсказки и кнопок масштаба
 function setBarH() {
   var side = view.dock !== 'bottom' && wide.matches && !view.hide;
+  root.style.setProperty('--toph', document.querySelector('.top').offsetHeight + 'px');
   root.style.setProperty('--barh', (side ? 0 : view.hide ? 52 : $('bar').offsetHeight) + 'px');
 }
 if (window.ResizeObserver) new ResizeObserver(setBarH).observe($('bar')); else window.addEventListener('resize', setBarH);
