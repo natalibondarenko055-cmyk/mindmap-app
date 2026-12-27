@@ -824,8 +824,9 @@ var grip = $('prmGrip'), sizing = null;
 function sideDock() { return view.dock !== 'bottom' && wide.matches; }
 function sizePrm(h) {
   var t = $('prmText');
-  // внизу панель не должна вытеснить шапку и холст целиком
-  var max = sideDock() ? window.innerHeight * 0.7 : window.innerHeight - document.querySelector('.top').offsetHeight - ($('bar').offsetHeight - t.offsetHeight) - 80;
+  // внизу стараемся оставить холст на виду, но в низком окне поле всё равно растёт (панель прокручивается)
+  var H = window.innerHeight;
+  var max = sideDock() ? H * 0.7 : Math.max(H * 0.4, H - document.querySelector('.top').offsetHeight - ($('bar').offsetHeight - t.offsetHeight) - 80);
   t.style.height = Math.round(Math.max(44, Math.min(h, max))) + 'px';
 }
 function keepPrm() { view.prmH = parseInt($('prmText').style.height, 10); store.set('mm:panel', JSON.stringify(view)); }
