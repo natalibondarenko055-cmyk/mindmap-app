@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-skin="metro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Интеллект-карты — приложение</title>
 <meta name="claude:search" content="Приложение для создания интеллект-карт. Несколько деревьев мысли на одной странице, направление ветвей (вправо, влево, в обе стороны, вниз, вверх), вложения файлов к узлам, ручной ввод или структурированный текст, сворачивание веток, несколько карт на устройстве, экспорт в PNG, SVG, Markdown и JSON. Светлая и тёмная темы, работает без интернета, mind map editor.">
 <meta name="description" content="Приложение для интеллект-карт: несколько деревьев на одной странице, направление ветвей, файлы в узлах, сохранение на устройстве, экспорт. Данные не отправляются.">
-<meta name="theme-color" content="#1d4ed8">
+<meta name="theme-color" content="#14151a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -43,6 +43,12 @@
     <button class="btn sec zv" id="zFit" type="button" aria-label="Вписать карту в экран" title="Вписать в экран">100%</button>
     <button class="btn sec ic" id="zIn" type="button" aria-label="Увеличить" title="Увеличить">+</button>
   </div>
+  <div class="seg views" role="group" aria-label="Вид">
+    <button class="btn sec" id="viewMap" type="button" aria-pressed="true">Карта</button>
+    <button class="btn sec" id="viewGantt" type="button" aria-pressed="false">Гант</button>
+  </div>
+  <button class="btn sec" id="btnShow" type="button" title="Презентация по веткам">Показ</button>
+  <button class="btn sec" id="btnSkin" type="button" title="Переключить стиль оформления">Метро</button>
   <button class="btn sec" id="btnTpl" type="button" title="Готовые схемы: Ансофф, Портер, SWOT и другие">Шаблоны</button>
   <button class="btn sec" id="btnFind" type="button" title="Найти узел или файл (Ctrl+F)">Найти</button>
   <button class="btn sec" id="btnInstall" type="button" aria-label="Установить значок приложения на рабочий стол или экран телефона" title="Значок на рабочий стол"><svg class="i" aria-hidden="true"><use href="#i-install"/></svg><span class="txt">Установить</span></button>
@@ -52,6 +58,21 @@
 </header>
 
 <main id="canvas" aria-label="Холст интеллект-карты" tabindex="-1"></main>
+
+<section id="gantt" aria-label="Диаграмма Ганта">
+  <div class="gtools">
+    <div class="gstat"><span id="gSum"></span><span class="gtrack" aria-hidden="true"><i id="gProg"></i></span></div>
+    <label class="check"><input type="checkbox" id="gSkip" checked> Пропускать выходные</label>
+    <button class="btn sec" id="gZoom" type="button">Показать недели</button>
+    <button class="btn sec" id="gPng" type="button">Скачать PNG</button>
+  </div>
+  <div id="gScroll"></div>
+  <div class="gempty" id="gEmpty" hidden>
+    <h2>Здесь появится план по неделям</h2>
+    <p>Отметьте узлы как задачи и задайте сроки. Диаграмма соберётся сама и будет меняться вместе с картой.</p>
+    <div class="row"><button class="btn" id="gMake" type="button">Сделать выбранный узел задачей</button><button class="btn sec" id="gDemo" type="button">Открыть пример проекта</button></div>
+  </div>
+</section>
 
 <section class="bar" id="bar" aria-label="Правка выбранного узла и дерева">
   <div class="pgrip" id="pGrip" role="separator" tabindex="0" aria-controls="bar" aria-label="Размер панели: тяните или нажимайте стрелки" title="Тяните, чтобы изменить размер панели. Двойной щелчок — обычный размер"></div>
@@ -87,6 +108,8 @@
       <button class="btn sec ic" id="mvOut" type="button" aria-label="Вынести на уровень выше (ветку первого уровня — в отдельное дерево)" title="Вынести на уровень выше">←</button>
       <button class="btn sec ic" id="mvIn" type="button" aria-label="Вложить в верхнего соседа" title="Вложить в верхнего соседа">→</button>
       <button class="btn sec" id="btnFold" type="button">Свернуть</button>
+      <button class="btn sec" id="btnTask" type="button" title="Статус, срок, приоритет, заметка (T)"><span id="taskLbl">Задача</span></button>
+      <button class="btn sec" id="btnAi" type="button" title="Разбить ветку на шаги с помощью нейросети">Разбить с ИИ</button>
       <button class="btn sec" id="btnFiles" type="button" title="Файлы, прикреплённые к узлу"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg><span id="filesLbl">Файлы</span></button>
       <button class="btn sec danger" id="del" type="button">Удалить</button>
     </div>
@@ -165,6 +188,49 @@
   <p class="note">Карты, созданные в браузере, на iPhone и в Safari на Mac могут не появиться в установленном приложении. Перенесите их через «Экспорт → Скачать JSON».</p>
 </dialog>
 
+<dialog id="dlgTask" aria-labelledby="hTask">
+  <form method="dialog" class="dh"><h2 id="hTask">Задача</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
+  <p class="note" id="tkName"></p>
+  <div class="form">
+    <div><label for="tkSt">Статус</label><select id="tkSt"><option value="">— не задача —</option><option value="todo">К выполнению</option><option value="doing">В работе</option><option value="done">Готово</option></select></div>
+    <div><label for="tkPr">Приоритет</label><select id="tkPr"><option value="">— нет —</option><option value="1">Низкий</option><option value="2">Средний</option><option value="3">Высокий</option></select></div>
+  </div>
+  <div id="tkPlan">
+    <div class="form">
+      <div><label for="tkDs">Начало</label><input type="date" id="tkDs"></div>
+      <div><label for="tkDu">Длительность, дней</label><input type="number" id="tkDu" min="1" max="999" inputmode="numeric"></div>
+    </div>
+    <label for="tkAf">Начать после задачи</label><select id="tkAf"></select>
+    <p class="note" id="tkWhen" aria-live="polite"></p>
+  </div>
+  <label for="tkTg">Метки через запятую</label><input type="text" id="tkTg" maxlength="120" autocomplete="off" placeholder="маркетинг, срочно">
+  <label for="tkNo">Заметка</label><textarea id="tkNo" rows="4" maxlength="4000"></textarea>
+  <p class="note">Изменения применяются сразу, отменить можно кнопкой ↶.</p>
+</dialog>
+
+<dialog id="dlgAi" aria-labelledby="hAi">
+  <form method="dialog" class="dh"><h2 id="hAi">Разбить ветку на шаги</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
+  <p class="note">Приложение само ничего никуда не отправляет. Скопируйте запрос в нейросеть и вставьте сюда её ответ.</p>
+  <label for="aiReq">1. Запрос</label><textarea id="aiReq" rows="5"></textarea>
+  <div class="row"><button class="btn" id="aiCopy" type="button">Копировать запрос</button></div>
+  <label for="aiAns">2. Ответ нейросети</label><textarea id="aiAns" rows="6" placeholder="- Первый шаг&#10;- Второй шаг&#10;  - подшаг"></textarea>
+  <label class="check"><input type="checkbox" id="aiTasks" checked> Сделать шаги задачами друг за другом</label>
+  <p class="msg" id="aiMsg" role="status" aria-live="polite"></p>
+  <div class="row"><button class="btn" id="aiGo" type="button">Добавить ветками</button></div>
+</dialog>
+
+<dialog id="dlgShow" aria-label="Презентация">
+  <div id="pStage"></div>
+  <div class="pbar">
+    <strong id="pTitle"></strong>
+    <span id="pCount" aria-live="polite"></span>
+    <button class="btn sec" id="pPrev" type="button">← Назад</button>
+    <button class="btn" id="pNext" type="button">Дальше →</button>
+    <button class="btn sec" id="pFull" type="button">Во весь экран</button>
+    <form method="dialog"><button class="btn sec">Выйти</button></form>
+  </div>
+</dialog>
+
 <dialog id="dlgFiles" aria-labelledby="hFiles">
   <form method="dialog" class="dh"><h2 id="hFiles">Файлы узла</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
   <p class="note">Узел: <strong id="filesFor"></strong></p>
@@ -187,6 +253,10 @@
     <button class="btn sec" id="xJson" type="button">Скачать JSON</button>
   </div>
   <div class="row">
+    <button class="btn sec" id="xCsv" type="button">Задачи в CSV (Excel)</button>
+    <button class="btn sec" id="xIcs" type="button">Задачи в календарь (.ics)</button>
+  </div>
+  <div class="row">
     <button class="btn sec" id="cMd" type="button">Копировать Markdown</button>
     <button class="btn sec" id="cJson" type="button">Копировать JSON</button>
     <button class="btn sec" id="xShare" type="button" hidden>Поделиться текстом</button>
@@ -205,6 +275,10 @@
     <li><b>Несколько деревьев.</b> Кнопка «Дерево» добавляет на страницу новое дерево мысли. Центральный узел можно перетащить; с клавиатуры — <kbd>Alt</kbd>+стрелки. Ветку первого уровня кнопка «←» выносит в отдельное дерево, а «→» у корня вкладывает дерево в верхнее.</li>
     <li><b>Направление ветвей.</b> Выберите центральный узел, чтобы повернуть всё дерево: вправо, влево, в обе стороны, вниз, вверх. Выберите любую ветвь, чтобы направить только её: например, одну вверх, другую влево. «Повернуть» крутит выбранное на 90°.</li>
     <li><b>Поиск</b> (<kbd>Ctrl+F</kbd>) ищет по тексту узлов и названиям файлов во всех деревьях.</li>
+    <li><b>Задачи.</b> Кнопка «Задача» (или <kbd>T</kbd>) задаёт статус, срок, приоритет, зависимость, метки и заметку. У ветки с задачами виден прогресс.</li>
+    <li><b>Гант.</b> Переключатель «Карта / Гант» в шапке. Полосу можно тянуть, правый край меняет длительность. С клавиатуры: стрелки сдвигают, <kbd>Shift</kbd>+стрелки растягивают.</li>
+    <li><b>Показ.</b> Презентация по веткам: стрелки или щелчок листают, <kbd>Esc</kbd> закрывает.</li>
+    <li><b>Разбить с ИИ.</b> Копирует запрос для нейросети, а её ответ превращает в ветки и задачи.</li>
     <li><b>Файлы.</b> Кнопка «Файлы» прикрепляет документы и картинки к узлу. Файл можно перетащить на узел или вставить из буфера (<kbd>Ctrl+V</kbd>). У узла с вложениями есть значок скрепки.</li>
     <li>Стрелки на клавиатуре — переход по карте в направлении ветвей. <kbd>Enter</kbd> — узел рядом, <kbd>Ctrl+Enter</kbd> или <kbd>Insert</kbd> — ветка внутрь, <kbd>F2</kbd> — переименовать, <kbd>Пробел</kbd> — свернуть/развернуть, <kbd>Delete</kbd> — удалить.</li>
     <li><kbd>Ctrl+Z</kbd> — отменить, <kbd>Ctrl+Y</kbd> или <kbd>Ctrl+Shift+Z</kbd> — вернуть. Колёсико с <kbd>Ctrl</kbd> и щипок двумя пальцами меняют масштаб.</li>
@@ -215,6 +289,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="templates.js"></script>
+<script src="pm.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

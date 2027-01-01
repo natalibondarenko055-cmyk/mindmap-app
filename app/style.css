@@ -203,9 +203,9 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
   body:not(.hide)[data-dock="right"]{grid-template-columns:minmax(0,1fr) var(--side)}
   body.mini[data-dock]{--side:300px}
   body:not(.hide):is([data-dock="left"],[data-dock="right"]) .top{grid-area:1/1/2/-1}
-  body:not(.hide):is([data-dock="left"],[data-dock="right"]) #canvas{grid-row:2;grid-column:2}
+  body:not(.hide):is([data-dock="left"],[data-dock="right"]) :is(#canvas,#gantt){grid-row:2;grid-column:2}
   body:not(.hide):is([data-dock="left"],[data-dock="right"]) .bar{grid-row:2;grid-column:1;overflow-y:auto;border-top:0;border-right:1px solid var(--line)}
-  body:not(.hide)[data-dock="right"] #canvas{grid-column:1}
+  body:not(.hide)[data-dock="right"] :is(#canvas,#gantt){grid-column:1}
   body:not(.hide)[data-dock="right"] .bar{grid-column:2;border-right:0;border-left:1px solid var(--line)}
   body:not(.hide):is([data-dock="left"],[data-dock="right"]) .acts{flex-wrap:wrap;overflow:visible}
   body:not(.hide):is([data-dock="left"],[data-dock="right"]) .sw{flex-wrap:wrap;max-width:100%}
@@ -225,5 +225,136 @@ body:not(.hide) .bar.sized{display:flex;flex-direction:column;max-height:none}
   body:not(.hide):is([data-dock="left"],[data-dock="right"]) .pgrip{position:fixed;top:var(--toph,64px);bottom:0;left:calc(var(--side) - 8px);width:16px;height:auto;margin:0;background:none;cursor:ew-resize}
   body:not(.hide)[data-dock="right"] .pgrip{left:auto;right:calc(var(--side) - 8px)}
   body:not(.hide):is([data-dock="left"],[data-dock="right"]) .pgrip::before{width:6px;height:72px}
+}
+/* ---------- задачи на узлах ---------- */
+.node text.meta{fill:var(--muted);font-size:12px;font-weight:400;font-style:normal}
+.node.root text.meta{fill:var(--accent-text);font-weight:400;opacity:.85}
+.node.late text.meta{fill:var(--err);font-weight:700}
+.node .mk circle{fill:var(--surface);stroke:var(--text);stroke-width:1.6}
+.node .mk path{fill:var(--text);stroke:none}
+.node .mk.done circle{fill:var(--b6);stroke:var(--b6)}
+.node .mk.done path{fill:none;stroke:var(--surface);stroke-width:2}
+.node .pb{fill:var(--line)}
+.node .pf{fill:var(--b6)}
+.check{display:flex;align-items:center;gap:8px;font-weight:500;min-height:44px;margin:0}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px}
+dialog select,dialog input[type=date],dialog input[type=number],dialog input[type=text]:not(.title){width:100%;min-height:44px;padding:8px 12px;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px}
+/* ---------- Гант ---------- */
+#gantt{display:none;flex:1;min-height:0;overflow:auto;flex-direction:column;background:var(--bg)}
+.gantt #gantt{display:flex}
+.gantt #canvas,.gantt .top .zoom{display:none}
+.gtools{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.gstat{flex:1 1 200px;display:flex;flex-direction:column;gap:4px;font-weight:600}
+.gtrack{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.gtrack i{display:block;height:100%;background:var(--b6)}
+#gScroll{flex:1 0 180px;min-height:0;overflow:auto;touch-action:pan-x pan-y}
+#gScroll[hidden]{display:none}
+.gempty{flex-shrink:0;margin:auto;max-width:520px;padding:24px;text-align:center}
+.gempty[hidden]{display:none}
+.gempty .row{justify-content:center}
+.gsvg{display:block;user-select:none;-webkit-user-select:none}
+.gsvg text{fill:var(--text);font-size:14px}
+.gbg{fill:var(--surface)}
+.gsvg text.gmon{font-weight:700;font-size:13px}
+.gsvg text.gday{fill:var(--muted);font-size:12px}
+.gsvg text.gday.now{fill:var(--err);font-weight:800}
+.gline{stroke:var(--line);stroke-width:1;opacity:.6}
+.gsep{stroke:var(--text);stroke-width:1.5}
+.gwe{fill:var(--line);opacity:.35}
+.gnow{stroke:var(--err);stroke-width:2;stroke-dasharray:4 4}
+.glab{cursor:pointer}
+.glab rect{fill:transparent}
+.glab.sel rect,.glab:hover rect{fill:var(--accent-soft)}
+.gsvg .glab text.gh{font-weight:700}
+.gdot{fill:var(--surface);stroke:var(--c);stroke-width:2.5}
+.gdot.doing{fill:var(--c);fill-opacity:.4}
+.gdot.done{fill:var(--c)}
+.gdot.group{fill:var(--c)}
+.gbar{cursor:grab;touch-action:none;outline:none}
+.gbar .hit,.gbar .grip-e{fill:transparent}
+.gbar .grip-e{cursor:ew-resize}
+.gbar .gb{fill:var(--c);stroke:var(--c);stroke-width:2.5}
+.gbar.todo .gb{fill:var(--surface)}
+.gbar.done .gb{opacity:.5}
+.gbar .tick{fill:none;stroke:var(--text);stroke-width:2.5}
+.gbar.late .gb{stroke:var(--err);stroke-dasharray:5 3}
+.gbar.sel .gb,.gbar:focus-visible .gb{stroke:var(--text);stroke-width:3.5}
+.gsum path{fill:none;stroke:var(--c);stroke-width:2}
+.gsum line{stroke:var(--c);stroke-width:6}
+.gsvg .gsum text{fill:var(--muted);font-size:12px}
+.glink{fill:none;stroke:var(--muted);stroke-width:1.5}
+/* ---------- презентация ---------- */
+#dlgShow{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;padding:0;border:0;border-radius:0;background:var(--bg);overflow:hidden}
+#dlgShow[open]{display:flex;flex-direction:column}
+#pStage{flex:1;min-height:0;cursor:pointer}
+#pStage svg{display:block;width:100%;height:100%;font:15px system-ui,sans-serif;user-select:none}
+#pStage .node,#pStage .edge,#pStage .stop{transition:opacity .35s}
+#pStage .dim{opacity:.12}
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
+.pbar strong{flex:1 1 200px;font-size:1.25rem}
+.views .btn{min-width:64px}
+@media (max-width:560px){.views .btn{min-width:52px}}
+
+/* ---------- стиль «Метро»: карта как схема линий ---------- */
+@font-face{font-family:'Golos Text';font-weight:400 900;font-display:swap;src:url(fonts/golos-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Golos Text';font-weight:400 900;font-display:swap;src:url(fonts/golos-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
+@font-face{font-family:'Unbounded';font-weight:200 900;font-display:swap;src:url(fonts/unbounded-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Unbounded';font-weight:200 900;font-display:swap;src:url(fonts/unbounded-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
+[data-skin="metro"]{
+  --bg:#f2efe6;--surface:#fffdf8;--text:#14151a;--muted:#4d4f58;--line:#c9c4b6;--grid:#e3dfd2;
+  --accent:#14151a;--accent-text:#fffdf8;--accent-soft:#ffe9a8;
+  --b1:#d92d20;--b2:#0a5cd8;--b3:#a85f00;--b4:#7b2fc9;--b5:#00788f;--b6:#0a7f43;
+  --focus:#0a5cd8;--shadow:3px 3px 0 rgba(20,21,26,.9);
+}
+[data-skin="metro"][data-theme="dark"]{
+  --bg:#10121a;--surface:#1a1d29;--text:#f4f1e8;--muted:#b4b6c4;--line:#3a3e52;--grid:#1d2030;
+  --accent:#ffd23f;--accent-text:#14151a;--accent-soft:#383325;
+  --b1:#ff6f61;--b2:#5aa2ff;--b3:#ffb020;--b4:#c58bff;--b5:#3fd0e8;--b6:#4bd98a;
+  --focus:#ffd23f;--shadow:3px 3px 0 rgba(0,0,0,.7);
+}
+[data-skin="metro"] body{font-family:'Golos Text',system-ui,sans-serif}
+[data-skin="metro"] h2,[data-skin="metro"] h3,[data-skin="metro"] .pbar strong{font-family:'Unbounded','Golos Text',sans-serif;font-weight:600;letter-spacing:-.01em}
+[data-skin="metro"] .title{font-family:'Unbounded','Golos Text',sans-serif;font-weight:500;background:transparent;border:0;border-bottom:3px solid var(--text);border-radius:0}
+[data-skin="metro"] .top{border-bottom:2px solid var(--text)}
+[data-skin="metro"] .bar{border-color:var(--text)}
+[data-skin="metro"] #canvas{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
+[data-skin="metro"] #canvas svg,[data-skin="metro"] #pStage svg,[data-skin="metro"] .gsvg{font-family:'Golos Text',system-ui,sans-serif}
+[data-skin="metro"] .btn{border:1.5px solid var(--text)}
+[data-skin="metro"] .btn:not(:disabled):hover{box-shadow:var(--shadow);transform:translate(-1px,-1px);filter:none}
+[data-skin="metro"] .btn:not(:disabled):active{box-shadow:none;transform:translate(1px,1px)}
+[data-skin="metro"] .seg{border:1.5px solid var(--text)}
+[data-skin="metro"] .seg .btn{border:0;border-right:1.5px solid var(--text);box-shadow:none;transform:none}
+[data-skin="metro"] .seg .btn:last-child{border-right:0}
+[data-skin="metro"] .btn:disabled{border-color:var(--line)}
+[data-skin="metro"] dialog:not(#dlgShow){border:2px solid var(--text);box-shadow:8px 8px 0 rgba(0,0,0,.35)}
+[data-skin="metro"] .edge{stroke-width:5;opacity:1;stroke-linecap:round;stroke-linejoin:round}
+[data-skin="metro"] .stop{fill:var(--surface);stroke:var(--c);stroke-width:3;pointer-events:none}
+[data-skin="metro"] .node rect.bx{fill:var(--surface);stroke:var(--c);stroke-width:2.5;rx:12px}
+[data-skin="metro"] .node[aria-level="2"] rect.bx{fill:var(--c);stroke:var(--c);rx:18px}
+[data-skin="metro"] .node[aria-level="2"]:not(.card) > text{fill:var(--surface);font-weight:700}
+[data-skin="metro"] .node[aria-level="2"] .mk circle{fill:var(--surface);stroke:var(--surface)}
+[data-skin="metro"] .node[aria-level="2"] .mk path{fill:var(--text);stroke:none}
+[data-skin="metro"] .node[aria-level="2"] .mk.done path{fill:none;stroke:var(--text)}
+[data-skin="metro"] .node[aria-level="2"] .pb{fill:var(--surface);opacity:.35}
+[data-skin="metro"] .node[aria-level="2"] .pf{fill:var(--surface)}
+[data-skin="metro"] .node[aria-level="2"] .tg circle{fill:var(--surface);stroke:var(--surface)}
+[data-skin="metro"] .node[aria-level="2"] .tg text{fill:var(--c)}
+[data-skin="metro"] .node[aria-level="2"].hint rect.bx{fill:var(--surface)}
+[data-skin="metro"] .node[aria-level="2"].hint > text{fill:var(--muted)}
+[data-skin="metro"] .node[aria-level="2"].card rect.bx{fill:var(--surface);rx:12px}
+[data-skin="metro"] .node.root rect.bx{fill:var(--accent);stroke:var(--accent);rx:24px}
+[data-skin="metro"] .node:hover rect.bx{stroke-width:4}
+[data-skin="metro"] .node.sel rect.bx{stroke:var(--text);stroke-width:3.5;stroke-dasharray:none;filter:drop-shadow(4px 4px 0 rgba(0,0,0,.35))}
+@media (max-width:1500px){#btnInstall .txt{display:none}}
+@media (max-width:560px){
+  /* шапка и кнопки Ганта в одну прокручиваемую строку: холсту остаётся место */
+  .top{position:relative;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .top>*{flex-shrink:0}
+  .top .title{order:-1;flex:0 0 170px}
+  .gtools{flex-wrap:nowrap;overflow-x:auto;gap:8px}
+  .gtools>*{flex:0 0 auto}
+  .gstat{min-width:180px}
+  body.gantt:not(.hide) .bar{max-height:32dvh;overflow-y:auto}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

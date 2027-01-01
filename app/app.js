@@ -6,6 +6,7 @@
 'use strict';
 
 var NS = 'http://www.w3.org/2000/svg';
+var PM = window.MMPM; // задачи, Гант, презентация (pm.js)
 var MAX_NODES = 500, MAX_LEN = 120, HIST = 100, FILE_MAX = 25 * 1024 * 1024, NODE_FILES = 10, JSON_FILES_MAX = 30 * 1024 * 1024;
 var PROMPT_MAX = 8000, ANSWER_MAX = 20000, PREV_RE = /\{\{\s*ответ\s*\}\}/gi;
 var DIRS = ['right', 'left', 'both', 'down', 'up'];
@@ -184,6 +185,7 @@ function sanitize(n, budget, isRoot) {
     var x = num(n.x, 0, 1e5), y = num(n.y, 0, 1e5);
     if (n.x != null && n.y != null && x !== null && y !== null) { o.x = x; o.y = y; }
   }
+  PM.clean(n, o);
   if (Array.isArray(n.a)) {
     var a = [];
     n.a.slice(0, NODE_FILES).forEach(function (f) {
@@ -205,6 +207,7 @@ function validMap(m) {
   if (!roots.length) return null;
   var v = { id: uid(), title: String(m.title || roots[0].t || 'Без названия').slice(0, 80), roots: roots, updated: Date.now(), _files: budget.files };
   if (typeof m.key === 'string' && /^[a-z0-9-]{1,40}$/.test(m.key)) v.key = m.key;
+  if (m.wd === false) v.wd = false;
   return v;
 }
 // сохраняем встроенные в JSON файлы в хранилище, затем открываем карту
@@ -445,7 +448,10 @@ function parseText(text, limit) {
 
 // ---------- раскладка и отрисовка ----------
 var mctx = document.createElement('canvas').getContext('2d');
-var FONT = '15px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+var SYS = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+var skin = 'metro';
+function fontFamily() { return (skin === 'metro' ? '"Golos Text",' : '') + SYS; }
+var FONT = '15px "Golos Text",' + SYS;
 var CARD = 220, CARD_GAP = 16, GD = 46, GB = 12, TG = 44, PAD = 16, LH = 19, ATT_W = 36, CP_W = 34;
 function wrapText(t, bold, italic) {
   mctx.font = (italic ? 'italic ' : '') + (bold ? 'bold ' : '') + FONT;
@@ -504,12 +510,16 @@ function layoutCards(r, cols) {
   var rows = Math.ceil(r.c.length / cols);
   return { nodes: [r].concat(r.c), edges: [], bb: { x0: 0, y0: 0, x1: W, y1: H + rows * (CARD + CARD_GAP) } };
 }
+var META_H = 19;
 function layoutTree(r, cols) {
   if (r.pt) return layoutCards(r, cols || cardCols());
+  var sch = PM.schedule(S.map || { roots: [r] });
   function vis(n) { return n.o ? n.c : []; }
   (function measure(n, d) {
     var m = wrapText(n.t || ' ', n === r, n.h), att = n.a && n.a.length ? ATT_W : 0, cp = 0;
-    Ly[n.id] = { L: m.lines, tw: m.w, att: att, cp: cp, W: m.w + 28 + (n.c.length ? 22 : 0) + att + cp, H: m.lines.length * LH + 16 };
+    var mt = PM.meta(n, sch), th = m.lines.length * LH + 16, W = m.w + 28 + (n.c.length ? 22 : 0) + att + cp, H = th;
+    if (mt) { mctx.font = '12px ' + fontFamily(); W = Math.max(W, Math.ceil(mctx.measureText(mt.text).width) + 28 + (mt.st ? 18 : 0) + (n.c.length ? 22 : 0)); H += META_H; }
+    Ly[n.id] = { L: m.lines, tw: m.w, att: att, cp: cp, W: W, H: H, th: th, mt: mt };
     vis(n).forEach(function (k) { measure(k, d + 1); });
   })(r, 0);
   var rq = Ly[r.id], nodes = [r], edges = [];
@@ -561,13 +571,25 @@ function layoutTree(r, cols) {
   return { nodes: nodes, edges: edges, bb: bb };
 }
 
+// линия метро: прямые участки со скруглёнными поворотами, соседние ветки идут общим стволом
+function metroPath(x1, y1, x2, y2, hz) {
+  if (!hz) { return swap(metroPath(y1, x1, y2, x2, true)); }
+  var sx = x2 > x1 ? 1 : -1, dy = y2 - y1, sy = dy > 0 ? 1 : -1, mx = x1 + sx * Math.min(20, Math.abs(x2 - x1) / 2);
+  var r = Math.min(14, Math.abs(dy) / 2, Math.abs(mx - x1), Math.abs(x2 - mx));
+  if (Math.abs(dy) < 1) return 'M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2;
+  return 'M' + x1 + ' ' + y1 + ' L' + (mx - sx * r) + ' ' + y1 + ' Q' + mx + ' ' + y1 + ' ' + mx + ' ' + (y1 + sy * r) +
+    ' L' + mx + ' ' + (y2 - sy * r) + ' Q' + mx + ' ' + y2 + ' ' + (mx + sx * r) + ' ' + y2 + ' L' + x2 + ' ' + y2;
+}
+function swap(d) { return d.replace(/(-?[\d.]+) (-?[\d.]+)/g, '$2 $1'); }
 function edgePath(a, b) {
   var qa = Ly[a.id], qb = Ly[b.id], hz = isHz(qb.dir), sd = qb.sd, x1, y1, x2, y2;
   if (hz) {
     x1 = sd > 0 ? qa.X + qa.W : qa.X; y1 = qa.Y + qa.H / 2; x2 = sd > 0 ? qb.X : qb.X + qb.W; y2 = qb.Y + qb.H / 2;
+    if (skin === 'metro') return metroPath(x1, y1, x2, y2, true);
     var mx = (x1 + x2) / 2; return 'M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2;
   }
   x1 = qa.X + qa.W / 2; y1 = sd > 0 ? qa.Y + qa.H : qa.Y; x2 = qb.X + qb.W / 2; y2 = sd > 0 ? qb.Y : qb.Y + qb.H;
+  if (skin === 'metro') return metroPath(x1, y1, x2, y2, false);
   var my = (y1 + y2) / 2; return 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + my + ' ' + x2 + ' ' + my + ' ' + x2 + ' ' + y2;
 }
 
@@ -599,14 +621,23 @@ function draw() {
     if (f.id !== activeT) return;
     svg.appendChild(el('rect', { 'class': 'frame', x: f.x, y: f.y, width: f.w, height: f.h }));
   });
+  var stops = [];
   edges.forEach(function (e) {
     var p = el('path', { 'class': 'edge', d: edgePath(e[0], e[1]) });
-    p.style.setProperty('--c', cvar(S.ix[e[1].id])); svg.appendChild(p);
+    p.setAttribute('data-to', e[1].id); p.style.setProperty('--c', cvar(S.ix[e[1].id])); svg.appendChild(p);
+  });
+  if (skin === 'metro') edges.forEach(function (e) { // точка пересадки там, где линия входит в станцию
+    var q = Ly[e[1].id], hz = isHz(q.dir);
+    var c = el('circle', { 'class': 'stop', 'data-to': e[1].id, r: 5, cx: hz ? (q.sd > 0 ? q.X : q.X + q.W) : q.X + q.W / 2, cy: hz ? q.Y + q.H / 2 : (q.sd > 0 ? q.Y : q.Y + q.H) });
+    c.style.setProperty('--c', cvar(S.ix[e[1].id])); stops.push(c);
   });
   var selG = null;
   all.forEach(function (n) {
     var e = S.ix[n.id], q = Ly[n.id], g = el('g', { 'class': 'node' + (e.d === 0 ? ' root' : '') + (n.id === S.sel ? ' sel' : '') + (n.h ? ' hint' : '') + (q.card ? ' card' : '') });
     g.style.setProperty('--c', cvar(e));
+    if (q.mt) g.classList.add(q.mt.st ? 'st-' + q.mt.st : 'has-meta');
+    if (q.mt && q.mt.late) g.classList.add('late');
+    var th = q.th || q.H;
     g.setAttribute('transform', 'translate(' + q.X + ' ' + q.Y + ')');
     g.setAttribute('role', 'treeitem'); g.setAttribute('data-id', n.id);
     g.setAttribute('aria-level', e.d + 1); g.setAttribute('aria-selected', String(n.id === S.sel));
@@ -620,7 +651,7 @@ function draw() {
       var t = el('text', { 'class': 'body' + (q.empty ? ' empty' : ''), x: 14, y: 22 + q.L.length * LH + 12 + i * 17, 'font-size': 13 }); t.textContent = s; g.appendChild(t);
     });
     if (q.att) {
-      var ag = el('g', { 'class': 'att', 'data-att': '1', transform: 'translate(' + (q.card ? '14 ' + (q.H - 30) : (14 + q.tw + 8) + ' ' + (q.H / 2 - 10)) + ')' });
+      var ag = el('g', { 'class': 'att', 'data-att': '1', transform: 'translate(' + (q.card ? '14 ' + (q.H - 30) : (14 + q.tw + 8) + ' ' + (th / 2 - 10)) + ')' });
       ag.appendChild(el('rect', { width: 30, height: 20 }));
       ag.appendChild(el('path', { d: 'M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9', transform: 'translate(3 3) scale(.58)' }));
       var ct = el('text', { x: 18, y: 14.5 }); ct.textContent = String(n.a.length); ag.appendChild(ct);
@@ -628,7 +659,7 @@ function draw() {
     }
     if (q.cp) {
       var has = e.d === 0 ? hasSteps(n) : !!(n.p || '').trim();
-      var cg = el('g', { 'class': 'cp' + (has ? '' : ' off') + (n.r ? ' done' : ''), 'data-copy': '1', transform: 'translate(' + (q.card ? (q.W - 38) + ' ' + (q.H - 36) : (14 + q.tw + 8 + q.att) + ' ' + (q.H / 2 - 13)) + ')' });
+      var cg = el('g', { 'class': 'cp' + (has ? '' : ' off') + (n.r ? ' done' : ''), 'data-copy': '1', transform: 'translate(' + (q.card ? (q.W - 38) + ' ' + (q.H - 36) : (14 + q.tw + 8 + q.att) + ' ' + (th / 2 - 13)) + ')' });
       var tip = el('title', {}); tip.textContent = e.d === 0 ? 'Копировать все промты набора' : 'Копировать промт'; cg.appendChild(tip);
       cg.appendChild(el('rect', { width: 28, height: 26, rx: 7 }));
       cg.appendChild(el('path', { d: n.r ? 'M8 13.5l4 4 8-9' : 'M11 10h9v11h-9zM8 17V6h9' }));
@@ -636,13 +667,29 @@ function draw() {
     }
     if (n.c.length && !e.t.pt) {
       var tg = el('g', { 'class': 'tg', 'data-tg': '1' });
-      tg.appendChild(el('circle', { cx: q.W - 16, cy: q.H / 2, r: 11 }));
-      var t2 = el('text', { x: q.W - 16, y: q.H / 2 + 5, 'aria-hidden': 'true' }); t2.textContent = n.o ? '−' : '+'; tg.appendChild(t2);
+      tg.appendChild(el('circle', { cx: q.W - 16, cy: th / 2, r: 11 }));
+      var t2 = el('text', { x: q.W - 16, y: th / 2 + 5, 'aria-hidden': 'true' }); t2.textContent = n.o ? '−' : '+'; tg.appendChild(t2);
       g.appendChild(tg);
+    }
+    if (q.mt) {
+      var mx = 14, my = q.H - 11;
+      if (q.mt.st) {
+        var mk2 = el('g', { 'class': 'mk ' + q.mt.st, transform: 'translate(20 ' + (my - 4) + ')' });
+        mk2.appendChild(el('circle', { r: 5.5 }));
+        if (q.mt.st === 'doing') mk2.appendChild(el('path', { d: 'M0 -5.5a5.5 5.5 0 0 1 0 11z' }));
+        if (q.mt.st === 'done') mk2.appendChild(el('path', { d: 'M-2.8 0l2 2.2 3.6-4' }));
+        g.appendChild(mk2); mx = 32;
+      }
+      var tm = el('text', { 'class': 'meta', x: mx, y: my, 'font-size': 12 }); tm.textContent = q.mt.text; g.appendChild(tm);
+      if (q.mt.pct !== null) {
+        g.appendChild(el('rect', { 'class': 'pb', x: 14, y: q.H - 6, width: q.W - 28, height: 2.5 }));
+        g.appendChild(el('rect', { 'class': 'pf', x: 14, y: q.H - 6, width: (q.W - 28) * q.mt.pct, height: 2.5 }));
+      }
     }
     if (n.id === S.sel) selG = g;
     svg.appendChild(g);
   });
+  stops.forEach(function (c) { svg.appendChild(c); });
   var sx = canvas.scrollLeft, sy = canvas.scrollTop;
   canvas.textContent = ''; canvas.appendChild(svg);
   canvas.scrollLeft = sx; canvas.scrollTop = sy;
@@ -652,6 +699,7 @@ function draw() {
   }
   S.flagFocus = false;
   $('zFit').textContent = Math.round(S.z * 100) + '%';
+  PM.refresh();
 }
 function reveal(g) {
   var a = g.getBoundingClientRect(), b = canvas.getBoundingClientRect(), m = 24;
@@ -1057,6 +1105,7 @@ canvas.addEventListener('keydown', function (e) {
   else if (k === 'Enter') { if (ent.p) addNode(false); else addNode(true); }
   else if (k === 'F2') { editText(); }
   else if (k === ' ') toggleFold();
+  else if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey && !e.altKey && !treeOf(n).pt) PM.openTask();
   else if (k === 'Delete' || k === 'Backspace') delNode();
   else handled = false;
   if (handled) e.preventDefault();
@@ -1159,7 +1208,7 @@ function findNodes(q) {
   S.map.roots.forEach(function (r) {
     (function w(n) {
       var file = (n.a || []).filter(function (a) { return a.n.toLowerCase().indexOf(q) >= 0; })[0];
-      if ((n.t + '\n' + (n.p || '') + '\n' + (n.r || '')).toLowerCase().indexOf(q) >= 0 || file) out.push({ n: n, t: r, file: file });
+      if ((n.t + '\n' + (n.p || '') + '\n' + (n.r || '') + '\n' + (n.no || '') + '\n' + (n.tg || '')).toLowerCase().indexOf(q) >= 0 || file) out.push({ n: n, t: r, file: file });
       n.c.forEach(w);
     })(r);
   });
@@ -1310,6 +1359,7 @@ function useTemplate(tp, add) {
     if (need > room) { $('tplMsg').textContent = 'Не хватает места: на карте можно добавить ещё ' + room + ' узл., а в шаблоне ' + need + '.'; $('tplMsg').className = 'msg err'; return; }
   }
   var m = validMap({ title: tp.name, roots: [tp.root] }); delete m._files;
+  PM.rekey(m.roots[0]);
   closeDlg($('dlgTpl'));
   if (add) addTree(m.roots[0], true);
   else { if (S.map) saveNow(); openMap(m); fit(true); if (S.z < 0.6) setZoom(0.6); }
@@ -1356,7 +1406,8 @@ function mdOf() {
       });
     }
     body(r, '');
-    (function w(n, d) { n.c.forEach(function (k) { var pad = new Array(d + 1).join('  '); out.push(pad + '- ' + k.t + fileNames(k)); body(k, pad + '  '); w(k, d + 1); }); })(r, 0);
+    (function w(n, d) { n.c.forEach(function (k) { var pad = new Array(d + 1).join('  '); out.push(pad + '- ' + (k.st ? (k.st === 'done' ? '[x] ' : '[ ] ') : '') + k.t + fileNames(k));
+      if (k.no) k.no.split('\n').forEach(function (l) { out.push(pad + '  ' + l); }); body(k, pad + '  '); w(k, d + 1); }); })(r, 0);
   });
   return out.join('\n') + '\n';
 }
@@ -1374,6 +1425,7 @@ function jsonOf(withFiles) {
     if (typeof n.k === 'number') o.k = n.k;
     if (n.s) o.s = n.s;
     if (n.d) o.d = n.d;
+    PM.FIELDS.forEach(function (f) { if (n[f]) o[f] = n[f]; });
     if (n.a && n.a.length) o.a = n.a.map(function (a) {
       var e = { n: a.n, ty: a.ty, s: a.s };
       if (withFiles) jobs.push(fget(a.id).then(function (rec) { return rec && rec.blob ? toDataUrl(rec.blob) : null; }).then(function (d) { if (d) e.d = d; }));
@@ -1383,7 +1435,7 @@ function jsonOf(withFiles) {
     return o;
   }
   var roots = S.map.roots.map(function (r) { var o = strip(r); o.dir = dirOf(r); if (r.pt) o.pt = true; if (typeof r.x === 'number') { o.x = Math.round(r.x); o.y = Math.round(r.y); } return o; });
-  return Promise.all(jobs).then(function () { return JSON.stringify({ title: S.map.title, key: S.map.key, roots: roots }, null, 2); });
+  return Promise.all(jobs).then(function () { return JSON.stringify({ title: S.map.title, key: S.map.key, wd: S.map.wd, roots: roots }, null, 2); });
 }
 function filesTotal() { var s = 0; S.map.roots.forEach(function (r) { (function w(n) { (n.a || []).forEach(function (a) { s += a.s || 0; }); n.c.forEach(w); })(r); }); return s; }
 function fname(ext) { return (S.map.title || 'karta').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '').slice(0, 40).toLowerCase() + '.' + ext; }
@@ -1401,12 +1453,19 @@ function copy(text, what) {
   function bad() { $('expMsg').textContent = 'Браузер не разрешил копирование.'; $('expMsg').className = 'msg err'; }
   try { navigator.clipboard.writeText(text).then(ok, bad); } catch (e) { bad(); }
 }
-function svgString() {
-  var svg = canvas.querySelector('svg'); if (!svg) return null;
+// шрифт вшивается в картинку, иначе внутри SVG-изображения он недоступен
+var fontCss = '';
+['golos-cyrillic', 'golos-latin'].forEach(function (f, i) {
+  fetch('fonts/' + f + '.woff2').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(toDataUrl).then(function (d) {
+    if (d) fontCss += "@font-face{font-family:'Golos Text';font-weight:400 900;src:url(" + d + ") format('woff2');unicode-range:" + (i ? 'U+0-FF,U+2000-206F' : 'U+400-45F,U+490-491,U+2116') + '}';
+  }).catch(function () {});
+});
+function svgString(src, W0, H0) {
+  var svg = src || canvas.querySelector('svg'); if (!svg) return null;
   var cs = getComputedStyle(root), c = svg.cloneNode(true);
   var vars = ['--bg', '--surface', '--text', '--line', '--muted', '--accent', '--accent-text', '--accent-soft', '--b1', '--b2', '--b3', '--b4', '--b5', '--b6'];
-  var css = ':root{' + vars.map(function (v) { return v + ':' + cs.getPropertyValue(v).trim(); }).join(';') + '}' +
-    'svg{font:' + FONT + '}.node text.body{fill:var(--muted)}.node rect.bx{fill:var(--surface);stroke:var(--c);stroke-width:1.75}.node:not(.root) rect.bx{fill:color-mix(in srgb,var(--c) 9%,var(--surface))}' +
+  var css = fontCss + ':root{' + vars.map(function (v) { return v + ':' + cs.getPropertyValue(v).trim(); }).join(';') + '}' +
+    'svg{font:15px ' + fontFamily() + '}' + pictureCss() + '.node text.body{fill:var(--muted)}.node rect.bx{fill:var(--surface);stroke:var(--c);stroke-width:1.75}.node:not(.root) rect.bx{fill:color-mix(in srgb,var(--c) 9%,var(--surface))}' +
     '.node.root rect.bx{fill:var(--accent);stroke:var(--accent);rx:14px}' +
     '.node text{fill:var(--text)}.node.root text{fill:var(--accent-text);font-weight:700}.node .tg circle{fill:var(--surface);stroke:var(--c);stroke-width:2}' +
     '.node.hint rect.bx{stroke-dasharray:4 4}.node.hint text{fill:var(--muted);font-style:italic}.node.hint .tg text{fill:var(--c);font-style:normal}' +
@@ -1414,8 +1473,8 @@ function svgString() {
     '.node.sel rect.bx{stroke-dasharray:none}.edge{fill:none;stroke:var(--c);stroke-width:2;opacity:.8}' +
     '.att rect{fill:var(--accent-soft);rx:9px}.att path{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.att text{fill:var(--text);font-size:12px;font-weight:700}' +
     '.node.root .att rect{fill:rgba(255,255,255,.22)}.node.root .att path{stroke:var(--accent-text)}.node.root .att text{fill:var(--accent-text)}';
-  var st = document.createElementNS(NS, 'style'); st.textContent = css; c.insertBefore(st, c.firstChild);
-  var W = S.dim.w, H = S.dim.h;
+  var st = document.createElementNS(NS, 'style'); st.textContent = css + (src ? '' : skinCss()); c.insertBefore(st, c.firstChild);
+  var W = W0 || S.dim.w, H = H0 || S.dim.h;
   c.setAttribute('xmlns', NS); c.setAttribute('width', W); c.setAttribute('height', H);
   c.removeAttribute('role'); c.removeAttribute('aria-label');
   c.querySelectorAll('[tabindex]').forEach(function (g) { g.removeAttribute('tabindex'); });
@@ -1424,14 +1483,25 @@ function svgString() {
   c.insertBefore(bg, st.nextSibling);
   return new XMLSerializer().serializeToString(c);
 }
-function exportPng() {
-  var xml = svgString(); if (!xml) return;
-  var W = S.dim.w, H = S.dim.h, sc = Math.min(2, 8000 / W, 8000 / H, 36e6 / (W * H) > 0 ? Math.sqrt(36e6 / (W * H)) : 2);
+// правила из style.css, нужные картинке: узлы, линии, Гант
+function cssRules(test) {
+  var out = '';
+  Array.prototype.forEach.call(document.styleSheets, function (sh) {
+    try { Array.prototype.forEach.call(sh.cssRules, function (r) { if (r.selectorText && test(r.selectorText)) out += r.cssText.replace(/\[data-skin="?metro"?\] /g, ''); }); } catch (e) {}
+  });
+  return out;
+}
+function pictureCss() { return cssRules(function (s) { return /^\.(g[a-z-]+|mk|meta|pb|pf|node\.st-|node\.late|node \.(mk|meta|pb|pf))/.test(s); }); }
+function skinCss() { return skin === 'metro' ? cssRules(function (s) { return /^\[data-skin="?metro"?\] \.(node|edge|stop)/.test(s) && !/:hover|\.sel|focus/.test(s); }) : ''; }
+function exportPng() { savePng(null, S.dim.w, S.dim.h, fname('png')); }
+function savePng(src, W, H, name) {
+  var xml = svgString(src, W, H); if (!xml) return;
+  var sc = Math.min(2, 8000 / W, 8000 / H, 36e6 / (W * H) > 0 ? Math.sqrt(36e6 / (W * H)) : 2);
   var img = new Image();
   img.onload = function () {
     var cv = document.createElement('canvas'); cv.width = Math.round(W * sc); cv.height = Math.round(H * sc);
     var x = cv.getContext('2d'); x.scale(sc, sc); x.drawImage(img, 0, 0, W, H);
-    cv.toBlob(function (b) { if (!b) { $('expMsg').textContent = 'Карта слишком большая для PNG. Скачайте SVG.'; $('expMsg').className = 'msg err'; return; } download(b, fname('png')); }, 'image/png');
+    cv.toBlob(function (b) { if (!b) { $('expMsg').textContent = 'Карта слишком большая для PNG. Скачайте SVG.'; $('expMsg').className = 'msg err'; return; } download(b, name); if (src) toast('Картинка готова: ' + name); }, 'image/png');
   };
   img.onerror = function () { $('expMsg').textContent = 'Не удалось создать PNG. Скачайте SVG.'; $('expMsg').className = 'msg err'; };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
@@ -1468,12 +1538,25 @@ function setTheme(t, persist) {
   $('themeLabel').textContent = 'Тема: ' + (t === 'dark' ? 'тёмная' : 'светлая');
   $('themeIcon').textContent = t === 'dark' ? '☾' : '☀';
   $('btnTheme').setAttribute('aria-pressed', String(t === 'dark'));
-  var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0f141c' : '#1d4ed8';
+  var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#10121a' : '#14151a';
   if (persist) store.set('mm:theme', t);
 }
 var th = store.get('mm:theme');
 setTheme(th === 'dark' || th === 'light' ? th : (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), false);
 $('btnTheme').addEventListener('click', function () { setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true); if (S.map) draw(); });
+
+// ---------- стиль оформления ----------
+function setSkin(v, persist) {
+  skin = v === 'classic' ? 'classic' : 'metro';
+  root.setAttribute('data-skin', skin);
+  FONT = '15px ' + fontFamily();
+  $('btnSkin').title = 'Стиль сейчас: ' + (skin === 'metro' ? 'метро' : 'классика') + '. Нажмите, чтобы сменить'; $('btnSkin').setAttribute('aria-pressed', String(skin === 'metro'));
+  if (persist) store.set('mm:skin', skin);
+}
+setSkin(store.get('mm:skin'), false);
+$('btnSkin').addEventListener('click', function () { setSkin(skin === 'metro' ? 'classic' : 'metro', true); if (S.map) { draw(); setBarH(); } });
+// после загрузки шрифта размеры узлов пересчитываются
+if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('15px "Golos Text"', 'Аа'), document.fonts.load('bold 15px "Golos Text"', 'Аа')]).then(function () { if (S.map) draw(); }).catch(function () {});
 
 // ---------- мост с расширением VS Code ----------
 // Включается только по адресу с ?vscode=1 внутри рамки. Принимает сообщения лишь от родительского окна и всегда создаёт новую карту, не меняя существующие.
@@ -1516,6 +1599,12 @@ function validOwn(m) { // сохранённая карта: сохраняем 
   if (!m && idx.length) m = loadMap(idx[0].id);
   if (m) { m = validOwn(m); openMap(m); }
   else { var r = parseText(SAMPLE); openMap({ id: uid(), title: 'Пример: запуск продукта', roots: [r], updated: Date.now() }); say('Это пример карты. Нажмите на узел, чтобы править его, или добавьте ещё одно дерево кнопкой «Дерево».'); }
+  PM.init({
+    S: S, MAX_NODES: MAX_NODES, draw: draw, mutate: mutate, say: say, openDlg: openDlg, closeDlg: closeDlg,
+    select: function (id) { selectNode(id, false); }, layout: function () { return Ly; }, countAll: countAll, parseText: parseText,
+    copyText: copyText, download: download, fname: fname, savePng: savePng,
+    openTemplate: function (id) { var tp = window.MM_TEMPLATES.filter(function (t) { return t.id === id; })[0]; if (tp) { useTemplate(tp, false); PM.refresh(); } }
+  });
   canvas.focus();
   if (IN_VSCODE) startBridge();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
