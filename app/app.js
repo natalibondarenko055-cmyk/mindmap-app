@@ -457,7 +457,13 @@ var TONES = [
   { id: 'calm', name: 'Спокойный', scheme: 'light', line: 'curve', font: '"Golos Text",', sm: ['#eef1ea', '#a9bfa9', '#4d6b57'] },
   { id: 'sunset', name: 'Закат', scheme: 'dark', line: 'curve', font: '"Golos Text",', sm: ['#2a1530', '#ff7d95', '#ffc15e'] },
   { id: 'notebook', name: 'Блокнот', scheme: 'light', line: 'curve', font: 'Georgia,"Times New Roman",', sm: ['#fbf6e9', '#cddcee', '#2b3a8f'] },
-  { id: 'blueprint', name: 'Чертёж', scheme: 'dark', line: 'straight', font: 'ui-monospace,Consolas,"DejaVu Sans Mono",', sm: ['#0b3a6e', '#5d8cc4', '#ffffff'] }
+  { id: 'blueprint', name: 'Чертёж', scheme: 'dark', line: 'straight', font: 'ui-monospace,Consolas,"DejaVu Sans Mono",', sm: ['#0b3a6e', '#5d8cc4', '#ffffff'] },
+  // пять тонов по кругу Иттена
+  { id: 'crystal', name: 'Кристалл', scheme: 'dark', line: 'straight', font: '"Golos Text",', sm: ['#24085c', '#ffd60a', '#ff6ad5'] },
+  { id: 'glass', name: 'Витраж', scheme: 'dark', line: 'elbow', font: '"Golos Text",', sm: ['#ff3b30', '#ffd000', '#3d8bff'] },
+  { id: 'tropics', name: 'Тропики', scheme: 'dark', line: 'curve', font: '"Golos Text",', sm: ['#00605f', '#ff6a3d', '#a8e10c'] },
+  { id: 'lava', name: 'Лава', scheme: 'dark', line: 'curve', font: '"Golos Text",', sm: ['#3a0610', '#ff3d1f', '#ffb300'] },
+  { id: 'pop', name: 'Поп-арт', scheme: 'light', line: 'elbow', font: '"Golos Text",', sm: ['#ffd500', '#d6006c', '#0047ab'] }
 ];
 var tone = TONES[0];
 function fontFamily() { return (tone.id ? tone.font : skin === 'metro' ? '"Golos Text",' : '') + SYS; }
@@ -736,6 +742,7 @@ function draw() {
     reveal(selG);
   }
   S.flagFocus = false;
+  window.MMWOW.decor(svg);
   window.MMFX.drawn(svg);
   $('zFit').textContent = Math.round(S.z * 100) + '%';
   PM.refresh();
@@ -1504,7 +1511,7 @@ var fontCss = '';
 function svgString(src, W0, H0) {
   var svg = src || canvas.querySelector('svg'); if (!svg) return null;
   var cs = getComputedStyle(root), c = svg.cloneNode(true);
-  var vars = ['--bg', '--surface', '--text', '--line', '--muted', '--accent', '--accent-text', '--accent-soft', '--b1', '--b2', '--b3', '--b4', '--b5', '--b6'];
+  var vars = ['--bg', '--surface', '--text', '--line', '--muted', '--accent', '--accent-text', '--accent-soft', '--b1', '--b2', '--b3', '--b4', '--b5', '--b6', '--ink'];
   var css = fontCss + ':root{' + vars.map(function (v) { return v + ':' + cs.getPropertyValue(v).trim(); }).join(';') + '}' +
     'svg{font:15px ' + fontFamily() + '}' + pictureCss() + '.node text.body{fill:var(--muted)}.node rect.bx{fill:var(--surface);stroke:var(--c);stroke-width:1.75}.node:not(.root) rect.bx{fill:color-mix(in srgb,var(--c) 9%,var(--surface))}' +
     '.node.root rect.bx{fill:var(--accent);stroke:var(--accent);rx:14px}' +

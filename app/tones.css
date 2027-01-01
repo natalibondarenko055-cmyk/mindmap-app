@@ -107,3 +107,148 @@
 .tones .sm{display:flex;height:28px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 .tones .sm i{flex:1}
 @media (max-width:560px){.top .tonebox{order:-1}.top .title{flex-basis:120px}#btnTone .tp{display:none}}
+
+/* ========== тона по кругу Иттена: формы блоков рисует wow.js ========== */
+/* Кристалл: фиолетовый и жёлтый, дополнительный контраст */
+[data-tone="crystal"]{--bg:#1b0845;--surface:#2a1166;--text:#f7f0ff;--muted:#cbb8f5;--line:#5b33b0;--grid:#2c1270;--accent:#ffd60a;--accent-text:#1b0845;--accent-soft:#3d1c8c;--b1:#ffd60a;--b2:#ffab00;--b3:#b4e600;--b4:#ff6ad5;--b5:#35e0ff;--b6:#ff8a3d;--err:#ff8f8f;--focus:#ffffff;--shadow:0 0 18px rgba(255,214,10,.4);--ink:#1b0845;--font:'Golos Text',system-ui,sans-serif;--head:'Unbounded','Golos Text',sans-serif;color-scheme:dark}
+/* Витраж: триада красный, жёлтый, синий */
+[data-tone="glass"]{--bg:#0a0c1f;--surface:#161a38;--text:#fdf8ee;--muted:#c3c6e0;--line:#3a4070;--grid:#1c2148;--accent:#ffd000;--accent-text:#14100a;--accent-soft:#2b3168;--b1:#ff4b40;--b2:#4c94ff;--b3:#ffd000;--b4:#1fd06c;--b5:#ff8a1f;--b6:#bd7bff;--err:#ff9a9a;--focus:#ffffff;--shadow:0 0 16px rgba(255,208,0,.35);--ink:#0d0a06;--font:'Golos Text',system-ui,sans-serif;--head:'Unbounded','Golos Text',sans-serif;color-scheme:dark}
+/* Тропики: сине-зелёный и красно-оранжевый */
+[data-tone="tropics"]{--bg:#005a58;--surface:#00716d;--text:#f2fffb;--muted:#bff0e6;--line:#1c9a90;--grid:#0a6e69;--accent:#ff6a3d;--accent-text:#1c0a02;--accent-soft:#00857d;--b1:#ff9470;--b2:#ffb01f;--b3:#ffe01a;--b4:#ff85bb;--b5:#b6ee18;--b6:#d6b8ff;--err:#ffc2bc;--focus:#ffffff;--shadow:0 8px 22px rgba(0,30,28,.45);--ink:#052422;--font:'Golos Text',system-ui,sans-serif;--head:'Unbounded','Golos Text',sans-serif;color-scheme:dark}
+/* Лава: соседние цвета круга от красно-фиолетового до жёлто-оранжевого */
+[data-tone="lava"]{--bg:#1c0409;--surface:#3a0a14;--text:#fff3e8;--muted:#f0bfae;--line:#7a1f24;--grid:#33090f;--accent:#ffb300;--accent-text:#230700;--accent-soft:#5a1018;--b1:#ff2a3c;--b2:#ff6a00;--b3:#ff2e9a;--b4:#b44cff;--b5:#ff4d1a;--b6:#f09000;--err:#ff9a9a;--focus:#ffe08a;--shadow:0 0 20px rgba(255,90,0,.45);--ink:#ffffff;--font:'Golos Text',system-ui,sans-serif;--head:'Unbounded','Golos Text',sans-serif;color-scheme:dark}
+/* Поп-арт: жёлтый фон против фиолетового, синего и красно-фиолетового */
+[data-tone="pop"]{--bg:#ffd500;--surface:#ffffff;--text:#17062e;--muted:#3f2d55;--line:#17062e;--grid:#f0b800;--accent:#4b0a8f;--accent-text:#ffffff;--accent-soft:#fff0a0;--b1:#d6006c;--b2:#0047ab;--b3:#6a0dad;--b4:#c1121f;--b5:#00704a;--b6:#a83e00;--err:#a3000f;--focus:#0047ab;--shadow:4px 4px 0 #17062e;--ink:#ffffff;--font:'Golos Text',system-ui,sans-serif;--head:'Unbounded','Golos Text',sans-serif;color-scheme:light}
+/* прямоугольник узла прозрачен: форму даёт .shape; текст на яркой заливке цветом --ink */
+[data-tone="crystal"] .node rect.bx,[data-tone="crystal"] .node.root rect.bx,[data-tone="crystal"] .node:not(.root) rect.bx{fill:transparent;stroke:transparent}
+[data-tone="crystal"] .node text,[data-tone="crystal"] .node text.body,[data-tone="crystal"] .node text.meta,[data-tone="crystal"] .node.hint text,[data-tone="crystal"] .node.late text.meta{fill:var(--ink)}
+[data-tone="crystal"] .node.root text,[data-tone="crystal"] .node.root text.meta{fill:var(--accent-text)}
+[data-tone="crystal"] .node .tg text,[data-tone="crystal"] .node.hint .tg text{fill:var(--c)}
+[data-tone="crystal"] .node.root .tg text{fill:var(--accent)}
+[data-tone="crystal"] .node .att text,[data-tone="crystal"] .node .mk path{fill:var(--text)}
+[data-tone="crystal"] .node .mk.done path{fill:none}
+[data-tone="crystal"] .node .shape{fill:var(--c)}
+[data-tone="crystal"] .node.root .shape{fill:var(--accent)}
+[data-tone="crystal"] .node .att rect{fill:var(--surface)}
+[data-tone="crystal"] .node .pb{fill:var(--ink);opacity:.28}
+[data-tone="crystal"] .node .pf{fill:var(--ink)}
+[data-tone="glass"] .node rect.bx,[data-tone="glass"] .node.root rect.bx,[data-tone="glass"] .node:not(.root) rect.bx{fill:transparent;stroke:transparent}
+[data-tone="glass"] .node text,[data-tone="glass"] .node text.body,[data-tone="glass"] .node text.meta,[data-tone="glass"] .node.hint text,[data-tone="glass"] .node.late text.meta{fill:var(--ink)}
+[data-tone="glass"] .node.root text,[data-tone="glass"] .node.root text.meta{fill:var(--accent-text)}
+[data-tone="glass"] .node .tg text,[data-tone="glass"] .node.hint .tg text{fill:var(--c)}
+[data-tone="glass"] .node.root .tg text{fill:var(--accent)}
+[data-tone="glass"] .node .att text,[data-tone="glass"] .node .mk path{fill:var(--text)}
+[data-tone="glass"] .node .mk.done path{fill:none}
+[data-tone="glass"] .node .shape{fill:var(--c)}
+[data-tone="glass"] .node.root .shape{fill:var(--accent)}
+[data-tone="glass"] .node .att rect{fill:var(--surface)}
+[data-tone="glass"] .node .pb{fill:var(--ink);opacity:.28}
+[data-tone="glass"] .node .pf{fill:var(--ink)}
+[data-tone="tropics"] .node rect.bx,[data-tone="tropics"] .node.root rect.bx,[data-tone="tropics"] .node:not(.root) rect.bx{fill:transparent;stroke:transparent}
+[data-tone="tropics"] .node text,[data-tone="tropics"] .node text.body,[data-tone="tropics"] .node text.meta,[data-tone="tropics"] .node.hint text,[data-tone="tropics"] .node.late text.meta{fill:var(--ink)}
+[data-tone="tropics"] .node.root text,[data-tone="tropics"] .node.root text.meta{fill:var(--accent-text)}
+[data-tone="tropics"] .node .tg text,[data-tone="tropics"] .node.hint .tg text{fill:var(--c)}
+[data-tone="tropics"] .node.root .tg text{fill:var(--accent)}
+[data-tone="tropics"] .node .att text,[data-tone="tropics"] .node .mk path{fill:var(--text)}
+[data-tone="tropics"] .node .mk.done path{fill:none}
+[data-tone="tropics"] .node .shape{fill:var(--c)}
+[data-tone="tropics"] .node.root .shape{fill:var(--accent)}
+[data-tone="tropics"] .node .att rect{fill:var(--surface)}
+[data-tone="tropics"] .node .pb{fill:var(--ink);opacity:.28}
+[data-tone="tropics"] .node .pf{fill:var(--ink)}
+[data-tone="lava"] .node rect.bx,[data-tone="lava"] .node.root rect.bx,[data-tone="lava"] .node:not(.root) rect.bx{fill:transparent;stroke:transparent}
+[data-tone="lava"] .node text,[data-tone="lava"] .node text.body,[data-tone="lava"] .node text.meta,[data-tone="lava"] .node.hint text,[data-tone="lava"] .node.late text.meta{fill:var(--ink)}
+[data-tone="lava"] .node.root text,[data-tone="lava"] .node.root text.meta{fill:var(--accent-text)}
+[data-tone="lava"] .node .tg text,[data-tone="lava"] .node.hint .tg text{fill:var(--c)}
+[data-tone="lava"] .node.root .tg text{fill:var(--accent)}
+[data-tone="lava"] .node .att text,[data-tone="lava"] .node .mk path{fill:var(--text)}
+[data-tone="lava"] .node .mk.done path{fill:none}
+[data-tone="lava"] .node .shape{fill:var(--c)}
+[data-tone="lava"] .node.root .shape{fill:var(--accent)}
+[data-tone="lava"] .node .att rect{fill:var(--surface)}
+[data-tone="lava"] .node .pb{fill:var(--ink);opacity:.28}
+[data-tone="lava"] .node .pf{fill:var(--ink)}
+[data-tone="pop"] .node rect.bx,[data-tone="pop"] .node.root rect.bx,[data-tone="pop"] .node:not(.root) rect.bx{fill:transparent;stroke:transparent}
+[data-tone="pop"] .node text,[data-tone="pop"] .node text.body,[data-tone="pop"] .node text.meta,[data-tone="pop"] .node.hint text,[data-tone="pop"] .node.late text.meta{fill:var(--ink)}
+[data-tone="pop"] .node.root text,[data-tone="pop"] .node.root text.meta{fill:var(--accent-text)}
+[data-tone="pop"] .node .tg text,[data-tone="pop"] .node.hint .tg text{fill:var(--c)}
+[data-tone="pop"] .node.root .tg text{fill:var(--accent)}
+[data-tone="pop"] .node .att text,[data-tone="pop"] .node .mk path{fill:var(--text)}
+[data-tone="pop"] .node .mk.done path{fill:none}
+[data-tone="pop"] .node .shape{fill:var(--c)}
+[data-tone="pop"] .node.root .shape{fill:var(--accent)}
+[data-tone="pop"] .node .att rect{fill:var(--surface)}
+[data-tone="pop"] .node .pb{fill:var(--ink);opacity:.28}
+[data-tone="pop"] .node .pf{fill:var(--ink)}
+[data-tone="crystal"] .node.sel rect.bx,[data-tone="glass"] .node.sel rect.bx,[data-tone="tropics"] .node.sel rect.bx,[data-tone="lava"] .node.sel rect.bx,[data-tone="pop"] .node.sel rect.bx{stroke:var(--focus);stroke-width:3;stroke-dasharray:6 4}
+[data-tone="crystal"] .node:focus-visible rect.bx,[data-tone="glass"] .node:focus-visible rect.bx,[data-tone="tropics"] .node:focus-visible rect.bx,[data-tone="lava"] .node:focus-visible rect.bx,[data-tone="pop"] .node:focus-visible rect.bx{stroke:var(--focus);stroke-width:4}
+[data-tone="crystal"] .node .deco,[data-tone="glass"] .node .deco,[data-tone="tropics"] .node .deco,[data-tone="lava"] .node .deco,[data-tone="pop"] .node .deco{pointer-events:visiblePainted}
+[data-tone="crystal"] .node,[data-tone="glass"] .node,[data-tone="tropics"] .node,[data-tone="lava"] .node,[data-tone="pop"] .node{transition:opacity .25s,filter .2s}
+[data-tone="crystal"] .node:hover,[data-tone="glass"] .node:hover,[data-tone="tropics"] .node:hover,[data-tone="lava"] .node:hover,[data-tone="pop"] .node:hover{filter:brightness(1.12) drop-shadow(0 0 10px var(--c))}
+[data-tone="crystal"] .top .title,[data-tone="glass"] .top .title,[data-tone="tropics"] .top .title,[data-tone="lava"] .top .title,[data-tone="pop"] .top .title{background:var(--surface)}
+
+/* Кристалл */
+[data-tone="crystal"] .node .shape{stroke:#fff;stroke-width:1.25}
+[data-tone="crystal"] .node .hi{fill:#fff;opacity:.38}
+[data-tone="crystal"] .node .lo{fill:#3a0a8c;opacity:.22}
+[data-tone="crystal"] .node .deco{filter:drop-shadow(0 0 7px var(--c))}
+[data-tone="crystal"] .edge{stroke-width:2.5}
+[data-tone="crystal"] #canvas{background-image:linear-gradient(115deg,transparent 40%,rgba(255,106,213,.16) 50%,transparent 60%),conic-gradient(from 210deg at 18% 22%,#4a12b8,#1b0845 25%,#2d0a72 55%,#1b0845 80%,#4a12b8),conic-gradient(from 30deg at 82% 78%,#6d1fd1,transparent 25%,transparent 75%,#6d1fd1);background-size:300% 100%,100% 100%,100% 100%;background-blend-mode:screen,normal,screen;animation:wow-sheen 9s linear infinite}
+[data-tone="crystal"] .btn:not(.sec):not(.danger){background:linear-gradient(135deg,#ffd60a,#ff6ad5);border-color:transparent}
+[data-tone="crystal"] .btn,[data-tone="crystal"] .title{border-radius:4px 14px}
+[data-tone="crystal"] .top,[data-tone="crystal"] .bar{border-color:#8a4dff;box-shadow:0 0 20px rgba(138,77,255,.4)}
+
+/* Витраж */
+[data-tone="glass"] .node .shape{stroke:#000;stroke-width:4;stroke-linejoin:round}
+[data-tone="glass"] .node .hi{fill:#fff;opacity:.28}
+[data-tone="glass"] .node .lead{fill:none;stroke:#000;stroke-width:1.5;opacity:.35}
+[data-tone="glass"] .node .deco{filter:drop-shadow(0 0 9px var(--c))}
+[data-tone="glass"] .node.root .deco{filter:drop-shadow(0 0 14px var(--accent))}
+[data-tone="glass"] .edge{stroke-width:4;stroke-linejoin:round}
+[data-tone="glass"] #canvas{background-image:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.1) 50%,transparent 58%),radial-gradient(ellipse at 12% 18%,rgba(255,59,48,.38),transparent 45%),radial-gradient(ellipse at 88% 20%,rgba(255,208,0,.28),transparent 45%),radial-gradient(ellipse at 55% 100%,rgba(0,87,217,.55),transparent 55%);background-size:300% 100%,100% 100%,100% 100%,100% 100%;animation:wow-sheen 11s linear infinite}
+[data-tone="glass"] .btn,[data-tone="glass"] .title{border-radius:3px}
+[data-tone="glass"] .btn:not(:disabled){border-width:2px}
+[data-tone="glass"] .top{border-bottom:4px solid transparent;border-image:linear-gradient(90deg,#ff3b30 33%,#ffd000 33% 66%,#3d8bff 66%) 1}
+
+/* Тропики */
+[data-tone="tropics"] .node .shape{stroke:#fff;stroke-width:1.5;stroke-opacity:.75}
+[data-tone="tropics"] .node .hi{fill:none;stroke:#fff;stroke-width:2;opacity:.4}
+[data-tone="tropics"] .node .deco{filter:drop-shadow(3px 7px 5px rgba(0,28,26,.45))}
+[data-tone="tropics"] .edge{stroke-width:4;stroke-linecap:round}
+[data-tone="tropics"] #canvas{background-image:radial-gradient(ellipse 45% 30% at 0 0,#00a07a 0 60%,transparent 62%),radial-gradient(ellipse 35% 45% at 100% 100%,#008f9c 0 60%,transparent 62%),radial-gradient(ellipse at 80% 10%,rgba(255,106,61,.5),transparent 45%),radial-gradient(ellipse at 15% 90%,rgba(168,225,12,.35),transparent 45%),linear-gradient(160deg,#006b66,#004a55);background-size:100% 100%;background-attachment:scroll}
+[data-tone="tropics"] .btn,[data-tone="tropics"] .title{border-radius:16px 2px}
+[data-tone="tropics"] .btn:not(.sec):not(.danger){background:linear-gradient(90deg,#ff6a3d,#ffb01f);border-color:transparent}
+
+/* Лава: объёмные кубики */
+[data-tone="lava"] .node .shape{fill:color-mix(in srgb,var(--c) 62%,#1c0409);stroke:var(--c);stroke-width:1.5}
+[data-tone="lava"] .node .top3d{fill:color-mix(in srgb,var(--c) 55%,#fff);stroke:var(--c)}
+[data-tone="lava"] .node .side3d{fill:color-mix(in srgb,var(--c) 35%,#000);stroke:var(--c)}
+[data-tone="lava"] .node.root .shape{fill:var(--accent)}
+[data-tone="lava"] .node.root .top3d{fill:#ffe08a;stroke:var(--accent)}
+[data-tone="lava"] .node.root .side3d{fill:#a85a00;stroke:var(--accent)}
+[data-tone="lava"] .node .deco{filter:drop-shadow(0 9px 10px rgba(255,80,0,.5))}
+[data-tone="lava"] .edge{stroke-width:4;stroke-linecap:round}
+[data-tone="lava"] #canvas{background-image:radial-gradient(circle at 25% 75%,rgba(255,77,0,.5),transparent 28%),radial-gradient(circle at 75% 30%,rgba(209,0,90,.42),transparent 30%),radial-gradient(ellipse at 50% 115%,rgba(255,179,0,.65),transparent 55%),linear-gradient(#150207,#2e0610);background-size:160% 160%,170% 170%,100% 100%,100% 100%;animation:wow-lava 14s ease-in-out infinite alternate}
+[data-tone="lava"] .btn,[data-tone="lava"] .title{border-radius:5px}
+[data-tone="lava"] .btn:not(:disabled){box-shadow:0 3px 0 #000}
+[data-tone="lava"] .btn:not(.sec):not(.danger){background:linear-gradient(#ffd04a,#ff8a00);border-color:transparent}
+
+/* Поп-арт */
+[data-tone="pop"] .node .drop{fill:#17062e}
+[data-tone="pop"] .node .shape{stroke:#17062e;stroke-width:2.5}
+[data-tone="pop"] .node .hi{fill:none;stroke:#fff;stroke-width:1.5;opacity:.7}
+[data-tone="pop"] .node:hover{filter:drop-shadow(0 0 0 #000) brightness(1.15)}
+[data-tone="pop"] .node:hover .shape,[data-tone="pop"] .node:hover .hi,[data-tone="pop"] .node:hover text{translate:-2px -2px}
+[data-tone="pop"] .node.sel rect.bx{stroke:#17062e;stroke-width:12;stroke-dasharray:none}
+[data-tone="pop"] .edge{stroke-width:4;opacity:1}
+[data-tone="pop"] #canvas{background-image:radial-gradient(#ff8a00 22%,transparent 24%),radial-gradient(ellipse at 100% 0,rgba(214,0,108,.45),transparent 45%),radial-gradient(ellipse at 0 100%,rgba(0,160,220,.45),transparent 45%);background-size:18px 18px,100% 100%,100% 100%;animation:wow-dots 3s linear infinite}
+[data-tone="pop"] .btn,[data-tone="pop"] .title{border-radius:6px}
+[data-tone="pop"] .btn:not(:disabled){border:2px solid #17062e;box-shadow:3px 3px 0 #17062e}
+[data-tone="pop"] .top{border-bottom:3px solid #17062e}
+
+#wowFx{position:fixed;z-index:1;pointer-events:none}
+.gantt #wowFx{display:none}
+@keyframes wow-sheen{from{background-position:100% 0,0 0,0 0,0 0}to{background-position:-50% 0,0 0,0 0,0 0}}
+@keyframes wow-lava{from{background-position:0 0,100% 100%,0 0,0 0}to{background-position:100% 60%,0 20%,0 0,0 0}}
+@keyframes wow-dots{from{background-position:0 0,0 0,0 0}to{background-position:18px 18px,0 0,0 0}}
+@media (prefers-reduced-motion:reduce){#canvas{animation:none!important}}
