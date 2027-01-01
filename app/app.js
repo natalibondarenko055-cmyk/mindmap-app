@@ -449,7 +449,19 @@ function parseText(text, limit) {
 var mctx = document.createElement('canvas').getContext('2d');
 var SYS = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
 var skin = 'metro';
-function fontFamily() { return (skin === 'metro' ? '"Golos Text",' : '') + SYS; }
+// тон: название, схема, вид линий, шрифт узлов и три цвета для образца в списке
+var TONES = [
+  { id: '', name: 'Обычный' },
+  { id: 'biz', name: 'Бизнес', scheme: 'light', line: 'elbow', font: '"Golos Text",', sm: ['#0f2a4a', '#eef1f5', '#c9a227'] },
+  { id: 'future', name: 'Футуризм', scheme: 'dark', line: 'elbow', font: '"Golos Text",', sm: ['#070a18', '#22e4ff', '#ff4fd8'] },
+  { id: 'calm', name: 'Спокойный', scheme: 'light', line: 'curve', font: '"Golos Text",', sm: ['#eef1ea', '#a9bfa9', '#4d6b57'] },
+  { id: 'sunset', name: 'Закат', scheme: 'dark', line: 'curve', font: '"Golos Text",', sm: ['#2a1530', '#ff7d95', '#ffc15e'] },
+  { id: 'notebook', name: 'Блокнот', scheme: 'light', line: 'curve', font: 'Georgia,"Times New Roman",', sm: ['#fbf6e9', '#cddcee', '#2b3a8f'] },
+  { id: 'blueprint', name: 'Чертёж', scheme: 'dark', line: 'straight', font: 'ui-monospace,Consolas,"DejaVu Sans Mono",', sm: ['#0b3a6e', '#5d8cc4', '#ffffff'] }
+];
+var tone = TONES[0];
+function fontFamily() { return (tone.id ? tone.font : skin === 'metro' ? '"Golos Text",' : '') + SYS; }
+function lineStyle() { return tone.id ? tone.line : skin === 'metro' ? 'metro' : 'curve'; }
 var FONT = '15px "Golos Text",' + SYS;
 var CARD = 220, CARD_GAP = 16, GD = 46, GB = 12, TG = 44, PAD = 16, LH = 19, ATT_W = 36, CP_W = 34;
 function wrapText(t, bold, italic) {
@@ -582,14 +594,16 @@ function metroPath(x1, y1, x2, y2, hz) {
 }
 function swap(d) { return d.replace(/(-?[\d.]+) (-?[\d.]+)/g, '$2 $1'); }
 function edgePath(a, b) {
-  var qa = Ly[a.id], qb = Ly[b.id], hz = isHz(qb.dir), sd = qb.sd, x1, y1, x2, y2;
+  var qa = Ly[a.id], qb = Ly[b.id], ls = lineStyle(), hz = isHz(qb.dir), sd = qb.sd, x1, y1, x2, y2;
   if (hz) {
     x1 = sd > 0 ? qa.X + qa.W : qa.X; y1 = qa.Y + qa.H / 2; x2 = sd > 0 ? qb.X : qb.X + qb.W; y2 = qb.Y + qb.H / 2;
-    if (skin === 'metro') return metroPath(x1, y1, x2, y2, true);
+    if (ls === 'metro' || ls === 'elbow') return metroPath(x1, y1, x2, y2, true);
+    if (ls === 'straight') return 'M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2;
     var mx = (x1 + x2) / 2; return 'M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2;
   }
   x1 = qa.X + qa.W / 2; y1 = sd > 0 ? qa.Y + qa.H : qa.Y; x2 = qb.X + qb.W / 2; y2 = sd > 0 ? qb.Y : qb.Y + qb.H;
-  if (skin === 'metro') return metroPath(x1, y1, x2, y2, false);
+  if (ls === 'metro' || ls === 'elbow') return metroPath(x1, y1, x2, y2, false);
+  if (ls === 'straight') return 'M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2;
   var my = (y1 + y2) / 2; return 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + my + ' ' + x2 + ' ' + my + ' ' + x2 + ' ' + y2;
 }
 
@@ -650,7 +664,7 @@ function draw() {
     var p = el('path', { 'class': 'edge', d: edgePath(e[0], e[1]) });
     p.setAttribute('data-to', e[1].id); p.style.setProperty('--c', cvar(S.ix[e[1].id])); svg.appendChild(p);
   });
-  if (skin === 'metro') edges.forEach(function (e) { // точка пересадки там, где линия входит в станцию
+  if (lineStyle() === 'metro') edges.forEach(function (e) { // точка пересадки там, где линия входит в станцию
     var q = Ly[e[1].id], hz = isHz(q.dir);
     var c = el('circle', { 'class': 'stop', 'data-to': e[1].id, r: 5, cx: hz ? (q.sd > 0 ? q.X : q.X + q.W) : q.X + q.W / 2, cy: hz ? q.Y + q.H / 2 : (q.sd > 0 ? q.Y : q.Y + q.H) });
     c.style.setProperty('--c', cvar(S.ix[e[1].id])); stops.push(c);
@@ -1518,7 +1532,11 @@ function cssRules(test) {
   return out;
 }
 function pictureCss() { return cssRules(function (s) { return /^\.(g[a-z-]+|mk|meta|pb|pf|node\.st-|node\.late|node \.(mk|meta|pb|pf))/.test(s); }); }
-function skinCss() { return skin === 'metro' ? cssRules(function (s) { return /^\[data-skin="?metro"?\] \.(node|edge|stop)/.test(s) && !/:hover|\.sel|focus/.test(s); }) : ''; }
+function skinCss() {
+  var pre = tone.id ? '[data-tone="' + tone.id + '"] ' : skin === 'metro' ? '[data-skin="metro"] ' : '';
+  if (!pre) return '';
+  return cssRules(function (s) { return s.indexOf(pre) === 0 && /^\.(node|edge|stop)/.test(s.slice(pre.length)) && !/:hover|\.sel|focus/.test(s); }).split(pre).join('');
+}
 function exportPng() { savePng(null, S.dim.w, S.dim.h, fname('png')); }
 function savePng(src, W, H, name) {
   var xml = svgString(src, W, H); if (!xml) return;
@@ -1574,13 +1592,38 @@ $('btnTheme').addEventListener('click', function () { setTheme(root.getAttribute
 // ---------- стиль оформления ----------
 function setSkin(v, persist) {
   skin = v === 'classic' ? 'classic' : 'metro';
-  root.setAttribute('data-skin', skin);
+  root.setAttribute('data-skin', tone.id ? 'tone' : skin);
   FONT = '15px ' + fontFamily();
   $('btnSkin').title = 'Стиль сейчас: ' + (skin === 'metro' ? 'метро' : 'классика') + '. Нажмите, чтобы сменить'; $('btnSkin').setAttribute('aria-pressed', String(skin === 'metro'));
   if (persist) store.set('mm:skin', skin);
 }
 setSkin(store.get('mm:skin'), false);
 $('btnSkin').addEventListener('click', function () { setSkin(skin === 'metro' ? 'classic' : 'metro', true); if (S.map) { draw(); setBarH(); } });
+// ---------- тона: одна кнопка меняет весь вид ----------
+// тон перекрывает стиль и тему, но не стирает их: в тоне «Обычный» возвращается прежний выбор
+function setTone(id, persist) {
+  tone = TONES.filter(function (t) { return t.id === id; })[0] || TONES[0];
+  if (tone.id) root.setAttribute('data-tone', tone.id); else root.removeAttribute('data-tone');
+  var saved = store.get('mm:theme');
+  setTheme(tone.scheme || (saved === 'dark' || saved === 'light' ? saved : (matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')), false);
+  setSkin(store.get('mm:skin'), false);
+  $('btnSkin').hidden = $('btnTheme').hidden = !!tone.id;
+  $('btnTone').innerHTML = '<span class="tp">Тон: </span>' + tone.name;
+  var m = document.querySelector('meta[name=theme-color]'); if (m && tone.id) m.content = tone.sm[0];
+  Array.prototype.forEach.call($('toneList').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-id') === tone.id)); });
+  if (persist) store.set('mm:tone', tone.id);
+}
+function pickTone(id) { setTone(id, true); if (S.map) { draw(); setBarH(); } }
+TONES.forEach(function (t) {
+  var b = document.createElement('button'), sm = document.createElement('span');
+  b.type = 'button'; b.className = 'btn sec'; b.setAttribute('data-id', t.id); sm.className = 'sm'; sm.setAttribute('aria-hidden', 'true');
+  (t.sm || ['#f2efe6', '#14151a', '#d92d20']).forEach(function (c) { var i = document.createElement('i'); i.style.background = c; sm.appendChild(i); });
+  b.appendChild(sm); b.appendChild(document.createTextNode(t.name)); $('toneList').appendChild(b);
+});
+setTone(store.get('mm:tone') || '', false);
+$('btnTone').addEventListener('click', function () { pickTone(TONES[(TONES.indexOf(tone) + 1) % TONES.length].id); toast('Тон: ' + tone.name); });
+$('btnTones').addEventListener('click', function () { openDlg($('dlgTone')); });
+$('toneList').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; pickTone(b.getAttribute('data-id')); closeDlg($('dlgTone')); });
 // после загрузки шрифта размеры узлов пересчитываются
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('15px "Golos Text"', 'Аа'), document.fonts.load('bold 15px "Golos Text"', 'Аа')]).then(function () { if (S.map) draw(); }).catch(function () {});
 

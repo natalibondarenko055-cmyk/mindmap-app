@@ -11,6 +11,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tones.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -48,6 +49,10 @@
     <button class="btn sec" id="viewGantt" type="button" aria-pressed="false">Гант</button>
   </div>
   <button class="btn sec" id="btnShow" type="button" title="Презентация по веткам">Показ</button>
+  <div class="seg tonebox" role="group" aria-label="Тон оформления">
+    <button class="btn" id="btnTone" type="button" title="Следующий тон оформления">Тон: Обычный</button>
+    <button class="btn sec" id="btnTones" type="button" aria-label="Выбрать тон из списка" title="Все тона">▾</button>
+  </div>
   <button class="btn sec" id="btnSkin" type="button" title="Переключить стиль оформления">Метро</button>
   <button class="btn sec" id="btnTpl" type="button" title="Готовые схемы: Ансофф, Портер, SWOT и другие">Шаблоны</button>
   <button class="btn sec" id="btnFind" type="button" title="Найти узел или файл (Ctrl+F)">Найти</button>
@@ -132,6 +137,12 @@
   </div>
   <p class="status" id="status" role="status" aria-live="polite" aria-atomic="true"></p>
 </section>
+
+<dialog id="dlgTone" aria-labelledby="hTone">
+  <form method="dialog" class="dh"><h2 id="hTone">Тон оформления</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
+  <div class="tones" id="toneList"></div>
+  <p class="note">Тон меняет цвета, фон, шрифт, кнопки, узлы и линии. Кнопки «Метро» и светлой/тёмной темы действуют в тоне «Обычный».</p>
+</dialog>
 
 <dialog id="dlgMaps" aria-labelledby="hMaps">
   <form method="dialog" class="dh"><h2 id="hMaps">Мои карты</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>

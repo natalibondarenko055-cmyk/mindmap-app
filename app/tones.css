@@ -1,0 +1,109 @@
+/* Тона оформления: кнопка «Тон» ставит data-tone на <html>. Каждый тон меняет цвета, фон, шрифт, форму кнопок, узлов и линий. */
+
+/* ---------- biz ---------- */
+[data-tone="biz"]{--bg:#eef1f5;--surface:#ffffff;--text:#102038;--muted:#4a5870;--line:#cbd3df;--grid:#dfe4ec;--accent:#0f2a4a;--accent-text:#ffffff;--accent-soft:#f6ecd0;--b1:#1e56a0;--b2:#0b7a6a;--b3:#8f6400;--b4:#6b3fa0;--b5:#a8274a;--b6:#2f7a2f;--err:#b42318;--focus:#a87b12;--shadow:0 2px 4px rgba(15,42,74,.12),0 8px 20px rgba(15,42,74,.08);--font:'Golos Text',system-ui,sans-serif;--head:'Golos Text',system-ui,sans-serif;color-scheme:light}
+[data-tone="biz"] .btn,[data-tone="biz"] .seg,[data-tone="biz"] .title,[data-tone="biz"] #nodeText,[data-tone="biz"] .find{border-radius:6px}
+[data-tone="biz"] .seg .btn{border-radius:0}
+[data-tone="biz"] .node rect.bx{rx:4px}
+[data-tone="biz"] .node.root rect.bx{rx:6px}
+[data-tone="biz"] .edge{stroke-width:2}
+
+/* ---------- future ---------- */
+[data-tone="future"]{--bg:#070a18;--surface:#0f1530;--text:#e6f6ff;--muted:#9db0d6;--line:#27356b;--grid:#141d42;--accent:#22e4ff;--accent-text:#04101c;--accent-soft:#16294f;--b1:#4d9bff;--b2:#22e4c8;--b3:#ffc23d;--b4:#c77dff;--b5:#ff4fa3;--b6:#7dff6a;--err:#ff7b7b;--focus:#ff4fd8;--shadow:0 0 12px rgba(34,228,255,.35);--font:'Golos Text',system-ui,sans-serif;--head:'Unbounded','Golos Text',sans-serif;color-scheme:dark}
+[data-tone="future"] .btn,[data-tone="future"] .seg,[data-tone="future"] .title,[data-tone="future"] #nodeText,[data-tone="future"] .find{border-radius:2px}
+[data-tone="future"] .seg .btn{border-radius:0}
+[data-tone="future"] .node rect.bx{rx:2px}
+[data-tone="future"] .node.root rect.bx{rx:4px}
+[data-tone="future"] .edge{stroke-width:2.5}
+
+/* ---------- calm ---------- */
+[data-tone="calm"]{--bg:#eef1ea;--surface:#fbfcf8;--text:#2f3b33;--muted:#56645a;--line:#d3dbcf;--grid:#dde3d8;--accent:#4d6b57;--accent-text:#ffffff;--accent-soft:#e1ebdd;--b1:#4a6d8c;--b2:#3f7a72;--b3:#8a6a35;--b4:#7a5f86;--b5:#9a5560;--b6:#5b7a45;--err:#a3443a;--focus:#4d6b57;--shadow:0 6px 24px rgba(60,80,60,.10);--font:'Golos Text',system-ui,sans-serif;--head:'Golos Text',system-ui,sans-serif;color-scheme:light}
+[data-tone="calm"] .btn,[data-tone="calm"] .seg,[data-tone="calm"] .title,[data-tone="calm"] #nodeText,[data-tone="calm"] .find{border-radius:22px}
+[data-tone="calm"] .seg .btn{border-radius:0}
+[data-tone="calm"] .node rect.bx{rx:18px}
+[data-tone="calm"] .node.root rect.bx{rx:26px}
+[data-tone="calm"] .edge{stroke-width:3}
+
+/* ---------- sunset ---------- */
+[data-tone="sunset"]{--bg:#2a1530;--surface:#3b1f3f;--text:#fff1e6;--muted:#e0bcc4;--line:#6a3d60;--grid:#4a2850;--accent:#ff8a5c;--accent-text:#2a1020;--accent-soft:#5a2c4a;--b1:#8fa8ff;--b2:#5fd6c4;--b3:#ffc15e;--b4:#e59bff;--b5:#ff7d95;--b6:#b5dc7a;--err:#ff9a9a;--focus:#ffc15e;--shadow:0 8px 22px rgba(0,0,0,.35);--font:'Golos Text',system-ui,sans-serif;--head:'Unbounded','Golos Text',sans-serif;color-scheme:dark}
+[data-tone="sunset"] .btn,[data-tone="sunset"] .seg,[data-tone="sunset"] .title,[data-tone="sunset"] #nodeText,[data-tone="sunset"] .find{border-radius:999px}
+[data-tone="sunset"] .seg .btn{border-radius:0}
+[data-tone="sunset"] .node rect.bx{rx:20px}
+[data-tone="sunset"] .node.root rect.bx{rx:28px}
+[data-tone="sunset"] .edge{stroke-width:3.5}
+
+/* ---------- notebook ---------- */
+[data-tone="notebook"]{--bg:#fbf6e9;--surface:#fffdf5;--text:#23264a;--muted:#5a5c78;--line:#cfc6ac;--grid:#cddcee;--accent:#2b3a8f;--accent-text:#fffdf5;--accent-soft:#fff0a6;--b1:#2440a8;--b2:#0d6e6e;--b3:#93580a;--b4:#6d2e8c;--b5:#a8243c;--b6:#2f6b2f;--err:#b42318;--focus:#c0392b;--shadow:3px 4px 0 rgba(35,38,74,.18);--font:Georgia,'Times New Roman',serif;--head:Georgia,'Times New Roman',serif;color-scheme:light}
+[data-tone="notebook"] .btn,[data-tone="notebook"] .seg,[data-tone="notebook"] .title,[data-tone="notebook"] #nodeText,[data-tone="notebook"] .find{border-radius:4px}
+[data-tone="notebook"] .seg .btn{border-radius:0}
+[data-tone="notebook"] .node rect.bx{rx:3px}
+[data-tone="notebook"] .node.root rect.bx{rx:10px}
+[data-tone="notebook"] .edge{stroke-width:1.75}
+
+/* ---------- blueprint ---------- */
+[data-tone="blueprint"]{--bg:#0b3a6e;--surface:#0f4580;--text:#f2f8ff;--muted:#bcd3ee;--line:#5d8cc4;--grid:#1d5494;--accent:#ffffff;--accent-text:#0b3a6e;--accent-soft:#1b5a9c;--b1:#9ecbff;--b2:#6ff0e0;--b3:#ffd56b;--b4:#dcb8ff;--b5:#ffb0bd;--b6:#b6f28a;--err:#ffc2bc;--focus:#ffd56b;--shadow:none;--font:ui-monospace,Consolas,'DejaVu Sans Mono',monospace;--head:ui-monospace,Consolas,'DejaVu Sans Mono',monospace;color-scheme:dark}
+[data-tone="blueprint"] .btn,[data-tone="blueprint"] .seg,[data-tone="blueprint"] .title,[data-tone="blueprint"] #nodeText,[data-tone="blueprint"] .find{border-radius:0px}
+[data-tone="blueprint"] .seg .btn{border-radius:0}
+[data-tone="blueprint"] .node rect.bx{rx:0px}
+[data-tone="blueprint"] .node.root rect.bx{rx:0px}
+[data-tone="blueprint"] .edge{stroke-width:1.5}
+
+/* общее для всех тонов */
+[data-tone] body{font-family:var(--font)}
+[data-tone] #canvas svg,[data-tone] #pStage svg,[data-tone] .gsvg{font-family:var(--font)}
+[data-tone] h2,[data-tone] h3,[data-tone] .title,[data-tone] .pbar strong{font-family:var(--head)}
+[data-tone] dialog:not(#dlgShow){box-shadow:var(--shadow)}
+
+/* Бизнес: тёмная шапка с золотой чертой, деловые карточки */
+[data-tone="biz"] .top{background:#0f2a4a;border-bottom:3px solid #c9a227}
+[data-tone="biz"] .top .title{background:#fff}
+[data-tone="biz"] .top .btn.sec{border-color:#3d5a80}
+[data-tone="biz"] #canvas{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:40px 40px}
+[data-tone="biz"] .node:not(.root) rect.bx{fill:var(--surface)}
+[data-tone="biz"] .node[aria-level="2"] rect.bx{stroke-width:3}
+[data-tone="biz"] .node.root rect.bx{stroke:#c9a227;stroke-width:3}
+
+/* Футуризм: неон и свечение */
+[data-tone="future"] #canvas{background-image:radial-gradient(ellipse at 50% 0,rgba(199,125,255,.22),transparent 60%),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:100% 100%,28px 28px,28px 28px;background-attachment:scroll,local,local}
+[data-tone="future"] .top,[data-tone="future"] .bar{border-color:var(--accent);box-shadow:0 0 18px rgba(34,228,255,.25)}
+[data-tone="future"] .btn{text-transform:uppercase;letter-spacing:.06em;font-size:.85rem}
+[data-tone="future"] .btn:not(:disabled):hover{box-shadow:var(--shadow)}
+[data-tone="future"] .node rect.bx{filter:drop-shadow(0 0 5px var(--c,var(--accent)))}
+[data-tone="future"] .edge{filter:drop-shadow(0 0 4px var(--c))}
+
+/* Спокойный: мягкие формы, ровный фон без сетки */
+[data-tone="calm"] #canvas{background-image:radial-gradient(ellipse at 20% 10%,#e0ebe2,transparent 55%),radial-gradient(ellipse at 85% 90%,#f1e9da,transparent 55%);background-size:100% 100%;background-attachment:scroll}
+[data-tone="calm"] .top,[data-tone="calm"] .bar{border-color:transparent;box-shadow:var(--shadow)}
+[data-tone="calm"] .btn{font-weight:500}
+[data-tone="calm"] .node rect.bx{stroke-width:1.25}
+[data-tone="calm"] .edge{opacity:.6;stroke-linecap:round}
+
+/* Закат: тёплый градиент и «таблетки» */
+[data-tone="sunset"] #canvas{background-image:linear-gradient(165deg,#241238 0%,#4a1f4e 55%,#8a3a45 100%);background-size:100% 100%;background-attachment:scroll}
+[data-tone="sunset"] .top{background:linear-gradient(90deg,#4a1f4e,#7a2f4a)}
+[data-tone="sunset"] .btn:not(.sec):not(.danger){background:linear-gradient(90deg,#ffc15e,#ff7d95);border-color:transparent}
+[data-tone="sunset"] .node.root rect.bx{stroke:#ffc15e;stroke-width:3}
+[data-tone="sunset"] .edge{stroke-linecap:round}
+
+/* Блокнот: линованная бумага с полем, рамки «от руки» */
+[data-tone="notebook"] #canvas{background-image:linear-gradient(90deg,transparent 44px,#e8a0a0 44px,#e8a0a0 46px,transparent 46px),linear-gradient(transparent 27px,var(--grid) 27px);background-size:100% 100%,100% 28px;background-attachment:scroll,local}
+[data-tone="notebook"] .top{border-bottom:2px dashed var(--accent)}
+[data-tone="notebook"] .bar{border-color:var(--accent)}
+[data-tone="notebook"] .btn{border-width:2px;border-radius:12px 4px 14px 5px}
+[data-tone="notebook"] .btn:not(:disabled):hover{box-shadow:var(--shadow)}
+[data-tone="notebook"] .node:not(.root) rect.bx{fill:var(--surface)}
+[data-tone="notebook"] .node[aria-level="2"] rect.bx{fill:var(--accent-soft)}
+
+/* Чертёж: миллиметровка, белые линии, прямые связи */
+[data-tone="blueprint"] #canvas{background-image:linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px}
+[data-tone="blueprint"] .top,[data-tone="blueprint"] .bar{border-color:var(--text)}
+[data-tone="blueprint"] .btn:not(:disabled){border-color:var(--text)}
+[data-tone="blueprint"] .node:not(.root) rect.bx{fill:var(--bg)}
+
+/* выбор тона */
+.tones{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:8px 0}
+.tones .btn{flex-direction:column;align-items:stretch;gap:6px;padding:8px;white-space:normal}
+.tones .btn[aria-pressed="true"]{outline:3px solid var(--focus);outline-offset:1px}
+.tones .sm{display:flex;height:28px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.tones .sm i{flex:1}
+@media (max-width:560px){.top .tonebox{order:-1}.top .title{flex-basis:120px}#btnTone .tp{display:none}}
