@@ -593,19 +593,43 @@ function edgePath(a, b) {
   var my = (y1 + y2) / 2; return 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + my + ' ' + x2 + ' ' + my + ' ' + x2 + ' ' + y2;
 }
 
+// раскрытый набор промтов не накрывает деревья под собой: они временно отъезжают вниз, сохранённые места не меняются
+function clearPrompts(boxes) {
+  var placed = [], GAP = 28;
+  boxes.slice().sort(function (a, b) { return (a.ay + a.T.bb.y0) - (b.ay + b.T.bb.y0); }).forEach(function (b) {
+    var bb = b.T.bb, moved = true;
+    while (moved) {
+      moved = false;
+      placed.forEach(function (p) {
+        if (!b.r.pt && !p.r.pt) return; // обычные деревья остаются там, куда их поставили
+        var pb = p.T.bb;
+        if (b.ax + bb.x0 >= p.ax + pb.x1 || p.ax + pb.x0 >= b.ax + bb.x1) return;
+        if (b.ay + bb.y0 >= p.ay + pb.y1 + GAP || p.ay + pb.y0 >= b.ay + bb.y1 + GAP) return;
+        b.ay = p.ay + pb.y1 + GAP - bb.y0; moved = true;
+      });
+    }
+    placed.push(b);
+  });
+}
 function draw() {
   if (!S.map) return;
   syncPrompt();
   Ly = {};
   var all = [], edges = [], frames = [], cursor = 0, first = true, W = 0, H = 0;
-  S.map.roots.forEach(function (r) {
+  var boxes = S.map.roots.map(function (r) {
     var T = layoutTree(r), rq = Ly[r.id], minx = -T.bb.x0, miny = -T.bb.y0, ax, ay;
     if (typeof r.x === 'number' && typeof r.y === 'number') { ax = Math.max(r.x, minx); ay = Math.max(r.y, miny); }
     else { ax = minx; ay = first ? miny : cursor + TG - T.bb.y0; }
     first = false;
-    rq.ax = ax; rq.ay = ay; rq.minx = minx; rq.miny = miny;
+    cursor = Math.max(cursor, ay + T.bb.y1);
+    return { r: r, T: T, rq: rq, minx: minx, miny: miny, ax: ax, ay: ay };
+  });
+  clearPrompts(boxes);
+  boxes.forEach(function (b) {
+    var r = b.r, T = b.T, rq = b.rq, ax = b.ax, ay = b.ay;
+    rq.ax = ax; rq.ay = ay; rq.minx = b.minx; rq.miny = b.miny;
     T.nodes.forEach(function (n) { var q = Ly[n.id]; q.X += ax + PAD; q.Y += ay + PAD; });
-    cursor = Math.max(cursor, ay + T.bb.y1); W = Math.max(W, ax + T.bb.x1); H = Math.max(H, ay + T.bb.y1);
+    W = Math.max(W, ax + T.bb.x1); H = Math.max(H, ay + T.bb.y1);
     frames.push({ id: r.id, x: ax + T.bb.x0 + PAD - 10, y: ay + T.bb.y0 + PAD - 10, w: T.bb.x1 - T.bb.x0 + 20, h: T.bb.y1 - T.bb.y0 + 20 });
     all.push.apply(all, T.nodes); edges.push.apply(edges, T.edges);
   });
