@@ -39,7 +39,6 @@ function mk(t) { return { id: uid(), t: t, c: [], o: true }; }
 // старые цепочки-деревья раскладываются в список карточек, порядок шагов сохраняется
 function flat(r) {
   if (!r.pt) return false;
-  r.o = true;
   if (!r.c.some(function (k) { return k.c.length; })) return false;
   var out = [];
   (function w(n) { n.c.forEach(function (k) { out.push(k); w(k); }); })(r);
@@ -354,7 +353,7 @@ function delNode() {
   say('Удалён узел «' + n.t + '»' + (extra ? ' и ещё ' + extra + ' вложенных' : '') + '. Можно отменить.');
 }
 function toggleFold(n) {
-  n = n || cur(); if (!n || !n.c.length || treeOf(n).pt) return;
+  n = n || cur(); if (!n || !n.c.length || (treeOf(n).pt && S.ix[n.id].p)) return; // сами квадраты не сворачиваются
   mutate(function () { n.o = !n.o; });
 }
 function selectNode(id, focus) {
@@ -495,11 +494,12 @@ function cardCols() {
 function layoutCards(r, cols) {
   var W = cols * CARD + (cols - 1) * CARD_GAP, FB = 'bold ' + FONT;
   var att = r.a && r.a.length ? ATT_W : 0;
-  var lines = fitLines(r.t || ' ', W - 28 - att - CP_W, 3, FB), tw = 0;
+  var lines = fitLines(r.t || ' ', W - 28 - att - CP_W - (r.c.length ? 26 : 0), 3, FB), tw = 0;
   mctx.font = FB; lines.forEach(function (s) { tw = Math.max(tw, mctx.measureText(s).width); });
   var H = lines.length * LH + 22;
   Ly[r.id] = { L: lines, tw: Math.ceil(tw), att: att, cp: CP_W, X: 0, Y: 0, W: W, H: H, sd: 1, dir: 'down', cols: cols };
-  r.c.forEach(function (n, i) {
+  var kids = r.o ? r.c : [];
+  kids.forEach(function (n, i) {
     var num = (i + 1) + '. ';
     Ly[n.id] = {
       L: fitLines(num + (n.t || ' '), CARD - 28, 2, FB), att: n.a && n.a.length ? ATT_W : 0, cp: CP_W, card: true,
@@ -507,8 +507,8 @@ function layoutCards(r, cols) {
       X: (i % cols) * (CARD + CARD_GAP), Y: H + CARD_GAP + Math.floor(i / cols) * (CARD + CARD_GAP), W: CARD, H: CARD, sd: 1, dir: 'down', cols: cols
     };
   });
-  var rows = Math.ceil(r.c.length / cols);
-  return { nodes: [r].concat(r.c), edges: [], bb: { x0: 0, y0: 0, x1: W, y1: H + rows * (CARD + CARD_GAP) } };
+  var rows = Math.ceil(kids.length / cols);
+  return { nodes: [r].concat(kids), edges: [], bb: { x0: 0, y0: 0, x1: W, y1: H + rows * (CARD + CARD_GAP) } };
 }
 var META_H = 19;
 function layoutTree(r, cols) {
@@ -641,7 +641,7 @@ function draw() {
     g.setAttribute('transform', 'translate(' + q.X + ' ' + q.Y + ')');
     g.setAttribute('role', 'treeitem'); g.setAttribute('data-id', n.id);
     g.setAttribute('aria-level', e.d + 1); g.setAttribute('aria-selected', String(n.id === S.sel));
-    if (n.c.length && !e.t.pt) g.setAttribute('aria-expanded', String(n.o));
+    if (n.c.length && (!e.t.pt || e.d === 0)) g.setAttribute('aria-expanded', String(n.o));
     g.setAttribute('aria-label', (n.t || 'Пустой узел') + (n.a && n.a.length ? ', файлов: ' + n.a.length : ''));
     g.setAttribute('tabindex', n.id === S.sel ? '0' : '-1');
     g.appendChild(el('rect', { 'class': 'bx', width: q.W, height: q.H, rx: 10 }));
@@ -665,7 +665,7 @@ function draw() {
       cg.appendChild(el('path', { d: n.r ? 'M8 13.5l4 4 8-9' : 'M11 10h9v11h-9zM8 17V6h9' }));
       g.appendChild(cg);
     }
-    if (n.c.length && !e.t.pt) {
+    if (n.c.length && (!e.t.pt || e.d === 0)) {
       var tg = el('g', { 'class': 'tg', 'data-tg': '1' });
       tg.appendChild(el('circle', { cx: q.W - 16, cy: th / 2, r: 11 }));
       var t2 = el('text', { x: q.W - 16, y: th / 2 + 5, 'aria-hidden': 'true' }); t2.textContent = n.o ? '−' : '+'; tg.appendChild(t2);
@@ -748,7 +748,8 @@ function updBar() {
   var chain = !!e.t.pt;
   $('addChild').textContent = chain ? '+ Промт' : '+ Ветка'; $('addSib').textContent = '+ Рядом';
   // у квадратов нет ветвей: лишние кнопки убираем
-  ['addSib', 'mvOut', 'mvIn', 'btnFold', 'dirLbl', 'dirSeg', 'btnRot'].forEach(function (id) { $(id).hidden = chain; });
+  ['addSib', 'mvOut', 'mvIn', 'dirLbl', 'dirSeg', 'btnRot'].forEach(function (id) { $(id).hidden = chain; });
+  $('btnFold').hidden = chain && !!p;
   $('copyNode').textContent = !chain ? 'Копировать' : p ? 'Копировать промт' : 'Копировать все';
   $('copyNode').classList.toggle('sec', !chain);
   var cl = !chain ? 'Копировать текст узла' : p ? 'Копировать этот промт' : 'Копировать все промты набора';
@@ -1070,6 +1071,7 @@ function navKey(k, n, e, q) {
   var vec = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[k], target = null;
   if (e.t.pt) { // квадраты: влево и вправо по номерам, вверх и вниз по рядам
     var list = e.t.c, i = list.indexOf(n), cols = q.cols, ti = S.map.roots.indexOf(e.t);
+    if (!e.p && !n.o && n.c.length && vec[0] + vec[1] > 0) { n.o = true; changed(true); return; }
     if (!e.p) target = vec[0] + vec[1] > 0 ? list[0] || S.map.roots[ti + 1] : S.map.roots[ti - 1];
     else if (vec[0]) target = list[i + vec[0]] || (i + vec[0] < 0 ? e.p : null);
     else if (vec[1] < 0) target = i < cols ? e.p : list[i - cols];
