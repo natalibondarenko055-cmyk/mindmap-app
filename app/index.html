@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tones.css">
+<link rel="stylesheet" href="effects.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -53,6 +54,9 @@
     <button class="btn" id="btnTone" type="button" title="Следующий тон оформления">Тон: Обычный</button>
     <button class="btn sec" id="btnTones" type="button" aria-label="Выбрать тон из списка" title="Все тона">▾</button>
   </div>
+  <button class="btn sec" id="btnFocus" type="button" aria-pressed="false" title="Подсветить выбранную ветку, остальное размыть (F)">Фокус</button>
+  <button class="btn sec" id="btnGrav" type="button" title="Узлы превращаются в шары на пружинах">Гравитация</button>
+  <button class="btn sec" id="btnFx" type="button" title="Включить и выключить эффекты">Эффекты</button>
   <button class="btn sec" id="btnSkin" type="button" title="Переключить стиль оформления">Метро</button>
   <button class="btn sec" id="btnTpl" type="button" title="Готовые схемы: Ансофф, Портер, SWOT и другие">Шаблоны</button>
   <button class="btn sec" id="btnFind" type="button" title="Найти узел или файл (Ctrl+F)">Найти</button>
@@ -142,6 +146,25 @@
   <form method="dialog" class="dh"><h2 id="hTone">Тон оформления</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
   <div class="tones" id="toneList"></div>
   <p class="note">Тон меняет цвета, фон, шрифт, кнопки, узлы и линии. Кнопки «Метро» и светлой/тёмной темы действуют в тоне «Обычный».</p>
+</dialog>
+
+<dialog id="dlgFx" aria-labelledby="hFx">
+  <form method="dialog" class="dh"><h2 id="hFx">Эффекты</h2><button class="btn sec ic" aria-label="Закрыть">✕</button></form>
+  <label class="check"><input type="checkbox" id="fxGrow"> Рост карты: ветки вырастают из центра</label>
+  <label class="check"><input type="checkbox" id="fxWave"> Волна при смене тона</label>
+  <label class="check"><input type="checkbox" id="fxFlow"> Живые линии: импульсы по веткам</label>
+  <div class="row"><button class="btn" id="fxReplay" type="button">Вырастить карту заново</button></div>
+  <p class="note">Если в системе включено «уменьшить движение», анимации не показываются.</p>
+</dialog>
+
+<dialog id="dlgGrav" aria-label="Гравитация">
+  <div id="grStage"></div>
+  <div class="pbar">
+    <strong>Гравитация</strong>
+    <span>Тяните шары мышью. Важные и большие ветки тонут, лёгкие всплывают.</span>
+    <button class="btn" id="grShake" type="button">Встряхнуть</button>
+    <form method="dialog"><button class="btn sec">Выйти</button></form>
+  </div>
 </dialog>
 
 <dialog id="dlgMaps" aria-labelledby="hMaps">
@@ -301,6 +324,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="templates.js"></script>
 <script src="pm.js"></script>
+<script src="effects.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

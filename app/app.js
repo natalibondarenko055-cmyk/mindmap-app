@@ -736,6 +736,7 @@ function draw() {
     reveal(selG);
   }
   S.flagFocus = false;
+  window.MMFX.drawn(svg);
   $('zFit').textContent = Math.round(S.z * 100) + '%';
   PM.refresh();
 }
@@ -1518,6 +1519,7 @@ function svgString(src, W0, H0) {
   c.setAttribute('xmlns', NS); c.setAttribute('width', W); c.setAttribute('height', H);
   c.removeAttribute('role'); c.removeAttribute('aria-label');
   c.querySelectorAll('[tabindex]').forEach(function (g) { g.removeAttribute('tabindex'); });
+  window.MMFX.strip(c);
   c.querySelectorAll('.frame,.cp').forEach(function (f) { f.remove(); });
   var bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', W); bg.setAttribute('height', H); bg.setAttribute('fill', cs.getPropertyValue('--bg').trim());
   c.insertBefore(bg, st.nextSibling);
@@ -1613,7 +1615,7 @@ function setTone(id, persist) {
   Array.prototype.forEach.call($('toneList').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-id') === tone.id)); });
   if (persist) store.set('mm:tone', tone.id);
 }
-function pickTone(id) { setTone(id, true); if (S.map) { draw(); setBarH(); } }
+function pickTone(id) { window.MMFX.wave(function () { setTone(id, true); if (S.map) { draw(); setBarH(); } }, $('btnTone')); }
 TONES.forEach(function (t) {
   var b = document.createElement('button'), sm = document.createElement('span');
   b.type = 'button'; b.className = 'btn sec'; b.setAttribute('data-id', t.id); sm.className = 'sm'; sm.setAttribute('aria-hidden', 'true');
@@ -1621,9 +1623,9 @@ TONES.forEach(function (t) {
   b.appendChild(sm); b.appendChild(document.createTextNode(t.name)); $('toneList').appendChild(b);
 });
 setTone(store.get('mm:tone') || '', false);
-$('btnTone').addEventListener('click', function () { pickTone(TONES[(TONES.indexOf(tone) + 1) % TONES.length].id); toast('Тон: ' + tone.name); });
+$('btnTone').addEventListener('click', function () { var next = TONES[(TONES.indexOf(tone) + 1) % TONES.length]; pickTone(next.id); toast('Тон: ' + next.name); });
 $('btnTones').addEventListener('click', function () { openDlg($('dlgTone')); });
-$('toneList').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; pickTone(b.getAttribute('data-id')); closeDlg($('dlgTone')); });
+$('toneList').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; closeDlg($('dlgTone')); pickTone(b.getAttribute('data-id')); });
 // после загрузки шрифта размеры узлов пересчитываются
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('15px "Golos Text"', 'Аа'), document.fonts.load('bold 15px "Golos Text"', 'Аа')]).then(function () { if (S.map) draw(); }).catch(function () {});
 
@@ -1668,6 +1670,7 @@ function validOwn(m) { // сохранённая карта: сохраняем 
   if (!m && idx.length) m = loadMap(idx[0].id);
   if (m) { m = validOwn(m); openMap(m); }
   else { var r = parseText(SAMPLE); openMap({ id: uid(), title: 'Пример: запуск продукта', roots: [r], updated: Date.now() }); say('Это пример карты. Нажмите на узел, чтобы править его, или добавьте ещё одно дерево кнопкой «Дерево».'); }
+  window.MMFX.init({ S: S, draw: draw, toast: toast, openDlg: openDlg, closeDlg: closeDlg });
   PM.init({
     S: S, MAX_NODES: MAX_NODES, draw: draw, mutate: mutate, say: say, openDlg: openDlg, closeDlg: closeDlg,
     select: function (id) { selectNode(id, false); }, layout: function () { return Ly; }, countAll: countAll, parseText: parseText,

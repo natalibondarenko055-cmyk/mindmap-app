@@ -379,7 +379,7 @@ function show(i) {
   var s = P.list[P.i], on = {};
   (s.focus || s.ids || []).forEach(function (id) { on[id] = 1; });
   P.svg.querySelectorAll('.node').forEach(function (g) { g.classList.toggle('dim', !!s.ids && !on[g.getAttribute('data-id')]); });
-  P.svg.querySelectorAll('.edge,.stop').forEach(function (g) { var id = g.getAttribute('data-to'); g.classList.toggle('dim', !!s.ids && !on[id]); });
+  P.svg.querySelectorAll('.edge,.stop,.flow').forEach(function (g) { var id = g.getAttribute('data-to'); g.classList.toggle('dim', !!s.ids && !on[id]); });
   var d = A.S.dim, b = s.ids ? box(s.focus || s.ids) : null, to;
   if (b) { var w = Math.max(b.x1 - b.x0 + 120, 520), h = Math.max(b.y1 - b.y0 + 120, 300); to = [(b.x0 + b.x1 - w) / 2, (b.y0 + b.y1 - h) / 2, w, h]; }
   else to = [0, 0, d.w, d.h];
@@ -387,10 +387,16 @@ function show(i) {
   $('pPrev').disabled = P.i === 0; $('pNext').disabled = P.i === P.list.length - 1;
   cancelAnimationFrame(P.raf);
   var from = P.vb || to, t0 = null, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  // камера: разгон и торможение, а при дальнем перелёте — отъезд в середине пути
+  if (!P.vb && !still) P.vb = from = [to[0] - to[2] * .3, to[1] - to[3] * .3, to[2] * 1.6, to[3] * 1.6];
+  var dist = Math.hypot(to[0] + to[2] / 2 - from[0] - from[2] / 2, to[1] + to[3] / 2 - from[1] - from[3] / 2);
+  var lift = Math.min(.6, dist / Math.max(from[2] + to[2], 1));
   (function step(ts) {
-    var k = still || !P.vb ? 1 : t0 === null ? 0 : Math.min(1, (ts - t0) / 550);
+    var k = still ? 1 : t0 === null ? 0 : Math.min(1, (ts - t0) / 1300);
     if (ts !== undefined && t0 === null) t0 = ts;
-    var ez = 1 - Math.pow(1 - k, 3), v = from.map(function (a, j) { return a + (to[j] - a) * ez; });
+    var ez = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, v = from.map(function (a, j) { return a + (to[j] - a) * ez; });
+    var out = lift * Math.sin(Math.PI * ez);
+    v = [v[0] - v[2] * out / 2, v[1] - v[3] * out / 2, v[2] * (1 + out), v[3] * (1 + out)];
     P.svg.setAttribute('viewBox', v.join(' ')); P.vb = v;
     if (k < 1) P.raf = requestAnimationFrame(step);
   })();
@@ -403,6 +409,7 @@ function present() {
   svg.querySelectorAll('[tabindex]').forEach(function (g) { g.removeAttribute('tabindex'); });
   svg.querySelectorAll('.frame,.cp').forEach(function (g) { g.remove(); });
   svg.querySelectorAll('.sel').forEach(function (g) { g.classList.remove('sel'); });
+  svg.querySelectorAll('.fx-in,.fx-draw,.fx-far').forEach(function (g) { g.classList.remove('fx-in', 'fx-draw', 'fx-far'); });
   $('pStage').textContent = ''; $('pStage').appendChild(svg);
   P = { svg: svg, list: slides(), i: 0, vb: null, raf: 0 };
   A.openDlg($('dlgShow')); show(0); $('pNext').focus();
