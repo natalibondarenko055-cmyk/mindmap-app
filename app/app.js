@@ -1,7 +1,7 @@
 // Интеллект-карты: автономное приложение. Без сервера, без внешних запросов.
 // Карта = несколько деревьев (roots) на одной странице. У корня дерева: dir (направление ветвей), x и y (положение).
 // У узла: t текст, c дети, o развёрнут, k цвет ветки (0-5), s сторона (±1, для режима «в обе стороны»), d своё направление ветви первого уровня, a вложения, h подсказка из шаблона (первый ввод заменяет текст).
-// Цепочка промтов: у корня pt = true. Узел глубины N — шаг N, дочерний узел — следующий шаг, соседние — варианты. p — текст промта (у корня: общий контекст), r — сохранённый ответ нейросети.
+// Промты: у корня pt = true, его дети — плоский список карточек «один промт — один квадрат», порядок в списке = номер. p — текст промта (у корня: общий контекст), r — сохранённый ответ нейросети.
 (function () {
 'use strict';
 
@@ -35,12 +35,25 @@ var Ly = {}; // раскладка последней отрисовки: id -> 
 var canvas = $('canvas'), nodeText = $('nodeText'), statusEl = $('status');
 
 function mk(t) { return { id: uid(), t: t, c: [], o: true }; }
+// старые цепочки-деревья раскладываются в список карточек, порядок шагов сохраняется
+function flat(r) {
+  if (!r.pt) return false;
+  r.o = true;
+  if (!r.c.some(function (k) { return k.c.length; })) return false;
+  var out = [];
+  (function w(n) { n.c.forEach(function (k) { out.push(k); w(k); }); })(r);
+  out.forEach(function (k) { k.c = []; k.o = true; delete k.d; delete k.s; });
+  r.c = out;
+  return true;
+}
 function reindex() {
   var ix = {};
-  S.map.roots.forEach(function (r) {
+  // после раскладки в карточки старые координаты деревьев не подходят
+  if (S.map.roots.filter(flat).length) S.map.roots.forEach(function (r) { delete r.x; delete r.y; });
+  S.map.roots.forEach(function (r, ti) {
     (function walk(n, p, d, br, t) {
       ix[n.id] = { n: n, p: p, d: d, br: br, t: t };
-      n.c.forEach(function (k, i) { walk(k, n, d + 1, typeof k.k === 'number' ? k.k : (d === 0 ? i % 6 : br), t); });
+      n.c.forEach(function (k, i) { walk(k, n, d + 1, typeof k.k === 'number' ? k.k : (d === 0 ? (t.pt ? ti : i) % 6 : br), t); });
     })(r, null, 0, 0, r);
   });
   S.ix = ix;
@@ -244,6 +257,7 @@ function mergeByKey(m) {
       if (same) merge(same, k); else { add(into.c, k); into.o = true; }
     });
   }
+  old.roots.forEach(flat); m.roots.forEach(flat);
   old.roots.forEach(function (r) { total += size(r); });
   m.roots.forEach(function (r, i) {
     // первое дерево считаем тем же, даже если его корень переименовали
@@ -276,13 +290,15 @@ function mutate(fn) { pushHist(); S.editing = false; fn(); changed(false); }
 function addNode(asChild) {
   var n = cur(); if (!n) return;
   if (countAll() >= MAX_NODES) { say('Предел приложения: ' + MAX_NODES + ' узлов.', true); return; }
-  var k = mk(!treeOf(n).pt ? 'Новая мысль' : asChild || !S.ix[n.id].p ? 'Следующий шаг' : 'Вариант');
+  var chain = !!treeOf(n).pt;
+  if (chain && S.ix[n.id].p) asChild = false;
+  var k = mk(chain ? 'Новый промт' : 'Новая мысль');
   mutate(function () {
     if (asChild || !S.ix[n.id].p) { n.o = true; n.c.push(k); }
     else { var p = S.ix[n.id].p; p.c.splice(p.c.indexOf(n) + 1, 0, k); }
     S.sel = k.id;
   });
-  say(treeOf(k).pt ? 'Добавлен шаг. Впишите название, затем текст промта в поле ниже.' : 'Добавлен узел. Введите название и нажмите Enter.');
+  say(treeOf(k).pt ? 'Добавлен квадрат. Впишите название, затем текст промта в поле ниже.' : 'Добавлен узел. Введите название и нажмите Enter.');
   editText();
 }
 function addTree(r, quiet) {
@@ -335,7 +351,7 @@ function delNode() {
   say('Удалён узел «' + n.t + '»' + (extra ? ' и ещё ' + extra + ' вложенных' : '') + '. Можно отменить.');
 }
 function toggleFold(n) {
-  n = n || cur(); if (!n || !n.c.length) return;
+  n = n || cur(); if (!n || !n.c.length || treeOf(n).pt) return;
   mutate(function () { n.o = !n.o; });
 }
 function selectNode(id, focus) {
@@ -430,7 +446,7 @@ function parseText(text, limit) {
 // ---------- раскладка и отрисовка ----------
 var mctx = document.createElement('canvas').getContext('2d');
 var FONT = '15px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
-var GD = 46, GB = 12, TG = 44, PAD = 16, LH = 19, ATT_W = 36, CP_W = 34;
+var CARD = 220, CARD_GAP = 16, GD = 46, GB = 12, TG = 44, PAD = 16, LH = 19, ATT_W = 36, CP_W = 34;
 function wrapText(t, bold, italic) {
   mctx.font = (italic ? 'italic ' : '') + (bold ? 'bold ' : '') + FONT;
   var words = t.split(' '), lines = [], l = '';
@@ -444,11 +460,55 @@ function el(name, attrs) { var e = document.createElementNS(NS, name); for (var 
 
 // Раскладка одного дерева в его локальных координатах (корень в 0,0 по левому верхнему углу).
 // Ось «глубины» идёт от корня к листьям, ось «ширины» поперёк; для горизонтальных направлений глубина — X.
-function layoutTree(r) {
+// строки по ширине в пикселях; что не поместилось, обрезается многоточием
+function fitLines(text, maxW, maxL, font) {
+  mctx.font = font;
+  var words = String(text).replace(/\s+/g, ' ').trim().split(' '), lines = [], l = '', i = 0;
+  while (i < words.length && lines.length <= maxL) {
+    var w = words[i], tr = l ? l + ' ' + w : w;
+    if (mctx.measureText(tr).width <= maxW) { l = tr; i++; }
+    else if (l) { lines.push(l); l = ''; }
+    else { // слово длиннее строки
+      var c = w.length - 1; while (c > 1 && mctx.measureText(w.slice(0, c)).width > maxW) c--;
+      lines.push(w.slice(0, c)); words[i] = w.slice(c);
+    }
+  }
+  if (l) lines.push(l);
+  if (lines.length > maxL) {
+    lines.length = maxL;
+    var t = lines[maxL - 1]; while (t && mctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    lines[maxL - 1] = t + '…';
+  }
+  return lines;
+}
+function cardCols() {
+  var w = canvas.clientWidth - PAD * 2;
+  return Math.max(1, Math.min(4, Math.floor((w + CARD_GAP) / (CARD + CARD_GAP))));
+}
+// промты: заголовок набора и под ним сетка квадратов, без линий
+function layoutCards(r, cols) {
+  var W = cols * CARD + (cols - 1) * CARD_GAP, FB = 'bold ' + FONT;
+  var att = r.a && r.a.length ? ATT_W : 0;
+  var lines = fitLines(r.t || ' ', W - 28 - att - CP_W, 3, FB), tw = 0;
+  mctx.font = FB; lines.forEach(function (s) { tw = Math.max(tw, mctx.measureText(s).width); });
+  var H = lines.length * LH + 22;
+  Ly[r.id] = { L: lines, tw: Math.ceil(tw), att: att, cp: CP_W, X: 0, Y: 0, W: W, H: H, sd: 1, dir: 'down', cols: cols };
+  r.c.forEach(function (n, i) {
+    var num = (i + 1) + '. ';
+    Ly[n.id] = {
+      L: fitLines(num + (n.t || ' '), CARD - 28, 2, FB), att: n.a && n.a.length ? ATT_W : 0, cp: CP_W, card: true,
+      body: fitLines((n.p || '').trim() || 'Нет текста промта', CARD - 28, 7, '13px ' + FONT.slice(5)), empty: !(n.p || '').trim(),
+      X: (i % cols) * (CARD + CARD_GAP), Y: H + CARD_GAP + Math.floor(i / cols) * (CARD + CARD_GAP), W: CARD, H: CARD, sd: 1, dir: 'down', cols: cols
+    };
+  });
+  var rows = Math.ceil(r.c.length / cols);
+  return { nodes: [r].concat(r.c), edges: [], bb: { x0: 0, y0: 0, x1: W, y1: H + rows * (CARD + CARD_GAP) } };
+}
+function layoutTree(r, cols) {
+  if (r.pt) return layoutCards(r, cols || cardCols());
   function vis(n) { return n.o ? n.c : []; }
   (function measure(n, d) {
-    var num = r.pt && d ? d + '. ' : '';
-    var m = wrapText(num + (n.t || ' '), n === r, n.h), att = n.a && n.a.length ? ATT_W : 0, cp = r.pt ? CP_W : 0;
+    var m = wrapText(n.t || ' ', n === r, n.h), att = n.a && n.a.length ? ATT_W : 0, cp = 0;
     Ly[n.id] = { L: m.lines, tw: m.w, att: att, cp: cp, W: m.w + 28 + (n.c.length ? 22 : 0) + att + cp, H: m.lines.length * LH + 16 };
     vis(n).forEach(function (k) { measure(k, d + 1); });
   })(r, 0);
@@ -545,18 +605,22 @@ function draw() {
   });
   var selG = null;
   all.forEach(function (n) {
-    var e = S.ix[n.id], q = Ly[n.id], g = el('g', { 'class': 'node' + (e.d === 0 ? ' root' : '') + (n.id === S.sel ? ' sel' : '') + (n.h ? ' hint' : '') });
+    var e = S.ix[n.id], q = Ly[n.id], g = el('g', { 'class': 'node' + (e.d === 0 ? ' root' : '') + (n.id === S.sel ? ' sel' : '') + (n.h ? ' hint' : '') + (q.card ? ' card' : '') });
     g.style.setProperty('--c', cvar(e));
     g.setAttribute('transform', 'translate(' + q.X + ' ' + q.Y + ')');
     g.setAttribute('role', 'treeitem'); g.setAttribute('data-id', n.id);
     g.setAttribute('aria-level', e.d + 1); g.setAttribute('aria-selected', String(n.id === S.sel));
-    if (n.c.length) g.setAttribute('aria-expanded', String(n.o));
+    if (n.c.length && !e.t.pt) g.setAttribute('aria-expanded', String(n.o));
     g.setAttribute('aria-label', (n.t || 'Пустой узел') + (n.a && n.a.length ? ', файлов: ' + n.a.length : ''));
     g.setAttribute('tabindex', n.id === S.sel ? '0' : '-1');
     g.appendChild(el('rect', { 'class': 'bx', width: q.W, height: q.H, rx: 10 }));
-    q.L.forEach(function (s, i) { var t = el('text', { x: 14, y: 8 + 14 + i * LH - 1 }); t.textContent = s; g.appendChild(t); });
+    var top = n.c.length && e.t.pt && e.d === 0 ? 11 : 8;
+    q.L.forEach(function (s, i) { var t = el('text', { x: 14, y: top + 14 + i * LH - 1 }); if (q.card) t.setAttribute('font-weight', '700'); t.textContent = s; g.appendChild(t); });
+    if (q.card) q.body.forEach(function (s, i) {
+      var t = el('text', { 'class': 'body' + (q.empty ? ' empty' : ''), x: 14, y: 22 + q.L.length * LH + 12 + i * 17, 'font-size': 13 }); t.textContent = s; g.appendChild(t);
+    });
     if (q.att) {
-      var ag = el('g', { 'class': 'att', 'data-att': '1', transform: 'translate(' + (14 + q.tw + 8) + ' ' + (q.H / 2 - 10) + ')' });
+      var ag = el('g', { 'class': 'att', 'data-att': '1', transform: 'translate(' + (q.card ? '14 ' + (q.H - 30) : (14 + q.tw + 8) + ' ' + (q.H / 2 - 10)) + ')' });
       ag.appendChild(el('rect', { width: 30, height: 20 }));
       ag.appendChild(el('path', { d: 'M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9', transform: 'translate(3 3) scale(.58)' }));
       var ct = el('text', { x: 18, y: 14.5 }); ct.textContent = String(n.a.length); ag.appendChild(ct);
@@ -564,13 +628,13 @@ function draw() {
     }
     if (q.cp) {
       var has = e.d === 0 ? hasSteps(n) : !!(n.p || '').trim();
-      var cg = el('g', { 'class': 'cp' + (has ? '' : ' off') + (n.r ? ' done' : ''), 'data-copy': '1', transform: 'translate(' + (14 + q.tw + 8 + q.att) + ' ' + (q.H / 2 - 13) + ')' });
-      var tip = el('title', {}); tip.textContent = e.d === 0 ? 'Копировать всю цепочку' : 'Копировать промт шага'; cg.appendChild(tip);
+      var cg = el('g', { 'class': 'cp' + (has ? '' : ' off') + (n.r ? ' done' : ''), 'data-copy': '1', transform: 'translate(' + (q.card ? (q.W - 38) + ' ' + (q.H - 36) : (14 + q.tw + 8 + q.att) + ' ' + (q.H / 2 - 13)) + ')' });
+      var tip = el('title', {}); tip.textContent = e.d === 0 ? 'Копировать все промты набора' : 'Копировать промт'; cg.appendChild(tip);
       cg.appendChild(el('rect', { width: 28, height: 26, rx: 7 }));
       cg.appendChild(el('path', { d: n.r ? 'M8 13.5l4 4 8-9' : 'M11 10h9v11h-9zM8 17V6h9' }));
       g.appendChild(cg);
     }
-    if (n.c.length) {
+    if (n.c.length && !e.t.pt) {
       var tg = el('g', { 'class': 'tg', 'data-tg': '1' });
       tg.appendChild(el('circle', { cx: q.W - 16, cy: q.H / 2, r: 11 }));
       var t2 = el('text', { x: q.W - 16, y: q.H / 2 + 5, 'aria-hidden': 'true' }); t2.textContent = n.o ? '−' : '+'; tg.appendChild(t2);
@@ -634,10 +698,12 @@ function updBar() {
   $('btnFold').disabled = !n.c.length; $('btnFold').textContent = n.o ? 'Свернуть' : 'Развернуть';
   $('filesLbl').textContent = 'Файлы' + (n.a && n.a.length ? ' (' + n.a.length + ')' : '');
   var chain = !!e.t.pt;
-  $('addChild').textContent = chain ? '+ Следующий шаг' : '+ Ветка'; $('addSib').textContent = chain ? '+ Вариант' : '+ Рядом';
-  $('copyNode').textContent = !chain ? 'Копировать' : p ? 'Копировать промт' : 'Копировать цепочку';
+  $('addChild').textContent = chain ? '+ Промт' : '+ Ветка'; $('addSib').textContent = '+ Рядом';
+  // у квадратов нет ветвей: лишние кнопки убираем
+  ['addSib', 'mvOut', 'mvIn', 'btnFold', 'dirLbl', 'dirSeg', 'btnRot'].forEach(function (id) { $(id).hidden = chain; });
+  $('copyNode').textContent = !chain ? 'Копировать' : p ? 'Копировать промт' : 'Копировать все';
   $('copyNode').classList.toggle('sec', !chain);
-  var cl = !chain ? 'Копировать текст узла' : p ? 'Копировать промт шага' : 'Копировать всю цепочку';
+  var cl = !chain ? 'Копировать текст узла' : p ? 'Копировать этот промт' : 'Копировать все промты набора';
   $('copyNode').title = cl; $('copyNode').setAttribute('aria-label', cl);
   syncPrompt();
   $('dirLbl').textContent = b ? 'Эта ветвь' : 'Всё дерево';
@@ -706,37 +772,35 @@ function copyWith(text, done) {
 function hasSteps(n) { return n.c.some(function (k) { return (k.p || '').trim() || hasSteps(k); }); }
 // промт одного шага: общий контекст корня + текст, {{ответ}} заменяется ответом предыдущего шага
 function stepPrompt(n) {
-  var e = S.ix[n.id], body = (n.p || '').trim(), ctx = (e.t.p || '').trim(), prev = e.d > 1 ? (e.p.r || '').trim() : '', missing = false;
+  var e = S.ix[n.id], body = (n.p || '').trim(), ctx = (e.t.p || '').trim(), i = e.t.c.indexOf(n), prev = i > 0 ? (e.t.c[i - 1].r || '').trim() : '', missing = false;
   if (!body) return null;
   body = body.replace(PREV_RE, function (m) { if (prev) return prev; missing = true; return m; });
-  return { text: (ctx ? ctx + '\n\n' : '') + body, missing: missing, first: e.d === 1 };
+  return { text: (ctx ? ctx + '\n\n' : '') + body, missing: missing, first: i === 0 };
 }
-// вся цепочка: путь до выбранного узла и дальше по первым веткам
+// все промты набора по порядку номеров
 function chainPrompt(n) {
-  var path = [], x = n;
-  while (S.ix[x.id].p) { path.unshift(x); x = S.ix[x.id].p; }
-  for (x = n; x.c.length; x = x.c[0]) path.push(x.c[0]);
+  var path = S.ix[n.id].t.c;
   var steps = [];
   path.forEach(function (s, i) {
     var body = (s.p || '').trim(); if (!body) return;
-    steps.push('## Шаг ' + (i + 1) + '. ' + s.t + '\n' + body.replace(PREV_RE, function () { return '[результат предыдущего шага]'; }));
+    steps.push('## Промт ' + (i + 1) + '. ' + s.t + '\n' + body.replace(PREV_RE, function () { return '[результат предыдущего шага]'; }));
   });
   if (!steps.length) return null;
   var ctx = (S.ix[n.id].t.p || '').trim();
-  return { n: steps.length, text: (ctx ? ctx + '\n\n' : '') + 'Выполни шаги по порядку. Результат каждого шага используй в следующем.\n\n' + steps.join('\n\n') };
+  return { n: steps.length, text: (ctx ? ctx + '\n\n' : '') + 'Выполни промты по порядку. Результат каждого используй в следующем.\n\n' + steps.join('\n\n') };
 }
 function copyStep(n) {
   if (!S.ix[n.id].p) { copyChain(n); return; }
   var s = stepPrompt(n);
-  if (!s) { say('У шага «' + n.t + '» пока нет текста промта.', true); return; }
-  copyWith(s.text, !s.missing ? 'Промт шага «' + n.t + '» скопирован.' :
-    s.first ? 'Скопировано. У первого шага нет предыдущего: {{ответ}} остался как есть.' :
-    'Скопировано, но ответ предыдущего шага не сохранён: {{ответ}} остался как есть.');
+  if (!s) { say('В квадрате «' + n.t + '» пока нет текста промта.', true); return; }
+  copyWith(s.text, !s.missing ? 'Промт «' + n.t + '» скопирован.' :
+    s.first ? 'Скопировано. У первого промта нет предыдущего: {{ответ}} остался как есть.' :
+    'Скопировано, но ответ предыдущего промта не сохранён: {{ответ}} остался как есть.');
 }
 function copyChain(n) {
   var c = chainPrompt(n);
-  if (!c) { say('В цепочке пока нет ни одного промта.', true); return; }
-  copyWith(c.text, 'Цепочка скопирована (шагов: ' + c.n + ').');
+  if (!c) { say('В наборе пока нет ни одного промта.', true); return; }
+  copyWith(c.text, 'Промты скопированы (всего: ' + c.n + ').');
 }
 var prmTab = 'p', prmText = $('prmText');
 function syncPrompt() {
@@ -744,15 +808,15 @@ function syncPrompt() {
   var e = S.ix[n.id], chain = !!e.t.pt, isRoot = !e.p;
   box.hidden = !chain; if (!chain) return;
   var tab = isRoot ? 'p' : prmTab, v = n[tab] || '', key = n.id + tab;
-  $('tabP').textContent = isRoot ? 'Общий контекст' : 'Промт ' + e.d;
+  $('tabP').textContent = isRoot ? 'Общий контекст' : 'Промт ' + (e.t.c.indexOf(n) + 1);
   $('tabR').hidden = isRoot; $('tabR').textContent = 'Ответ' + (n.r ? ' ✓' : '');
   $('tabP').setAttribute('aria-pressed', String(tab === 'p')); $('tabR').setAttribute('aria-pressed', String(tab === 'r'));
   $('cpChain').hidden = isRoot;
   prmText.maxLength = tab === 'p' ? PROMPT_MAX : ANSWER_MAX;
   prmText.placeholder = isRoot ? 'Роль, тема, аудитория, стиль. Добавляется в начало каждого копируемого промта.' :
-    tab === 'r' ? 'Вставьте сюда ответ нейросети. Он подставится в следующий шаг вместо {{ответ}}.' :
-    'Текст промта. {{ответ}} — место для ответа предыдущего шага.';
-  prmText.setAttribute('aria-label', isRoot ? 'Общий контекст цепочки' : tab === 'p' ? 'Текст промта' : 'Ответ нейросети');
+    tab === 'r' ? 'Вставьте сюда ответ нейросети. Он подставится в следующий промт вместо {{ответ}}.' :
+    'Текст промта. {{ответ}} — место для ответа предыдущего промта.';
+  prmText.setAttribute('aria-label', isRoot ? 'Общий контекст набора' : tab === 'p' ? 'Текст промта' : 'Ответ нейросети');
   if (document.activeElement !== prmText || prmText.getAttribute('data-key') !== key) { prmText.value = v; prmText.setAttribute('data-key', key); }
 }
 prmText.addEventListener('focus', function () { S.editing = false; });
@@ -893,6 +957,14 @@ function setBarH() {
 }
 if (window.ResizeObserver) new ResizeObserver(setBarH).observe($('bar')); else window.addEventListener('resize', setBarH);
 
+// окно или панель изменились: квадраты переставляются под новую ширину
+var colsWas = 0;
+if (window.ResizeObserver) new ResizeObserver(function () {
+  var c = cardCols(); if (c === colsWas) return;
+  colsWas = c;
+  if (S.map && S.map.roots.some(function (r) { return r.pt; })) draw();
+}).observe(canvas);
+
 // клик по холсту
 canvas.addEventListener('click', function (e) {
   if (S.noClick) return;
@@ -948,7 +1020,14 @@ canvas.addEventListener('pointercancel', endDrag);
 // переход по карте стрелками: в направлении ветвей
 function navKey(k, n, e, q) {
   var vec = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[k], target = null;
-  if (!e.p) { // корень: идём к первой ветви в сторону стрелки, иначе к соседнему дереву
+  if (e.t.pt) { // квадраты: влево и вправо по номерам, вверх и вниз по рядам
+    var list = e.t.c, i = list.indexOf(n), cols = q.cols, ti = S.map.roots.indexOf(e.t);
+    if (!e.p) target = vec[0] + vec[1] > 0 ? list[0] || S.map.roots[ti + 1] : S.map.roots[ti - 1];
+    else if (vec[0]) target = list[i + vec[0]] || (i + vec[0] < 0 ? e.p : null);
+    else if (vec[1] < 0) target = i < cols ? e.p : list[i - cols];
+    else target = list[i + cols] || (Math.floor(i / cols) < Math.floor((list.length - 1) / cols) ? list[list.length - 1] : S.map.roots[ti + 1]);
+  }
+  else if (!e.p) { // корень: идём к первой ветви в сторону стрелки, иначе к соседнему дереву
     var want = k.slice(5).toLowerCase();
     var kid = n.c.filter(function (c, i) { return branchDir(n, c, i) === want; })[0];
     if (kid) { if (!n.o) { n.o = true; changed(true); return; } target = kid; }
@@ -1214,9 +1293,9 @@ $('btnHelp').addEventListener('click', function () { openDlg($('dlgHelp')); });
 // миниатюра: та же раскладка, что и на холсте, без текста
 function preview(src) {
   var r = validMap({ roots: [src] }).roots[0], keep = Ly; Ly = {};
-  var T = layoutTree(r), b = T.bb, svg = el('svg', { viewBox: (b.x0 - 8) + ' ' + (b.y0 - 8) + ' ' + (b.x1 - b.x0 + 16) + ' ' + (b.y1 - b.y0 + 16), 'aria-hidden': 'true' });
+  var T = layoutTree(r, 3), b = T.bb, svg = el('svg', { viewBox: (b.x0 - 8) + ' ' + (b.y0 - 8) + ' ' + (b.x1 - b.x0 + 16) + ' ' + (b.y1 - b.y0 + 16), 'aria-hidden': 'true' });
   var col = {};
-  r.c.forEach(function (k, i) { (function w(n) { col[n.id] = 'var(--b' + (i % 6 + 1) + ')'; n.c.forEach(w); })(k); });
+  r.c.forEach(function (k, i) { (function w(n) { col[n.id] = 'var(--b' + (r.pt ? 1 : i % 6 + 1) + ')'; n.c.forEach(w); })(k); });
   T.edges.forEach(function (e) { var p = el('path', { d: edgePath(e[0], e[1]) }); p.style.stroke = col[e[1].id]; svg.appendChild(p); });
   T.nodes.forEach(function (n) {
     var q = Ly[n.id], x = el('rect', { x: q.X, y: q.Y, width: q.W, height: q.H, rx: 10 });
@@ -1239,7 +1318,7 @@ function useTemplate(tp, add) {
     var a = g.getBoundingClientRect(), c = canvas.getBoundingClientRect();
     canvas.scrollLeft += a.left + a.width / 2 - c.left - c.width / 2; canvas.scrollTop += a.top + a.height / 2 - c.top - c.height / 2;
   }
-  say(tp.root.pt ? 'Цепочка промтов готова. Значок на шаге копирует его промт; тексты правятся в поле внизу.' :
+  say(tp.root.pt ? 'Набор промтов готов. Значок в квадрате копирует его промт; тексты правятся в поле внизу.' :
     'Шаблон «' + tp.name + '» ' + (add ? 'добавлен деревом' : 'открыт новой картой') + '. Нажмите на серую подсказку и впишите свой ответ в поле внизу.');
 }
 function renderTemplates() {
@@ -1327,7 +1406,7 @@ function svgString() {
   var cs = getComputedStyle(root), c = svg.cloneNode(true);
   var vars = ['--bg', '--surface', '--text', '--line', '--muted', '--accent', '--accent-text', '--accent-soft', '--b1', '--b2', '--b3', '--b4', '--b5', '--b6'];
   var css = ':root{' + vars.map(function (v) { return v + ':' + cs.getPropertyValue(v).trim(); }).join(';') + '}' +
-    'svg{font:' + FONT + '}.node rect.bx{fill:var(--surface);stroke:var(--c);stroke-width:1.75}.node:not(.root) rect.bx{fill:color-mix(in srgb,var(--c) 9%,var(--surface))}' +
+    'svg{font:' + FONT + '}.node text.body{fill:var(--muted)}.node rect.bx{fill:var(--surface);stroke:var(--c);stroke-width:1.75}.node:not(.root) rect.bx{fill:color-mix(in srgb,var(--c) 9%,var(--surface))}' +
     '.node.root rect.bx{fill:var(--accent);stroke:var(--accent);rx:14px}' +
     '.node text{fill:var(--text)}.node.root text{fill:var(--accent-text);font-weight:700}.node .tg circle{fill:var(--surface);stroke:var(--c);stroke-width:2}' +
     '.node.hint rect.bx{stroke-dasharray:4 4}.node.hint text{fill:var(--muted);font-style:italic}.node.hint .tg text{fill:var(--c);font-style:normal}' +

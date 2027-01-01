@@ -114,6 +114,9 @@ body:not(.hide)[data-dock="bottom"] .bar{flex-shrink:0;max-height:max(240px,calc
   [data-dock="left"]:not(.hide) .grip,[data-dock="right"]:not(.hide) .grip{order:3}
 }
 @media (max-height:640px),(max-width:560px){#prmText{height:72px}.prm-h .btn{padding:8px 10px;font-size:.9rem}}
+#dirSeg[hidden],.lbl[hidden]{display:none}
+.node text.body{fill:var(--muted)}
+.node text.body.empty{font-style:italic}
 .node .cp{cursor:copy}
 .node .cp rect{fill:var(--surface);stroke:var(--c);stroke-width:1.5}
 .node .cp path{fill:none;stroke:var(--text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
