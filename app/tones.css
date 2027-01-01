@@ -252,3 +252,95 @@
 @keyframes wow-lava{from{background-position:0 0,100% 100%,0 0,0 0}to{background-position:100% 60%,0 20%,0 0,0 0}}
 @keyframes wow-dots{from{background-position:0 0,0 0,0 0}to{background-position:18px 18px,0 0,0 0}}
 @media (prefers-reduced-motion:reduce){#canvas{animation:none!important}}
+
+/* ========== деловые тона ========== */
+[data-tone="capital"]{--bg:#06245c;--surface:#0b3278;--text:#f4f8ff;--muted:#bcd0f5;--line:#2a58b0;--grid:#12408f;--accent:#ffc400;--accent-text:#1a1200;--accent-soft:#164596;--b1:#0a6cff;--b2:#00875a;--b3:#c2410c;--b4:#7c2ae8;--b5:#d11149;--b6:#007c92;--err:#ffb3b3;--focus:#ffffff;--shadow:0 8px 22px rgba(0,10,40,.5);--ink:#ffffff;--font:'Golos Text',system-ui,sans-serif;--head:'Unbounded','Golos Text',sans-serif;color-scheme:dark}
+[data-tone="capital"] .node rect.bx,[data-tone="capital"] .node.root rect.bx,[data-tone="capital"] .node:not(.root) rect.bx{fill:transparent;stroke:transparent}
+[data-tone="capital"] .node text,[data-tone="capital"] .node text.body,[data-tone="capital"] .node text.meta,[data-tone="capital"] .node.hint text,[data-tone="capital"] .node.late text.meta{fill:var(--ink)}
+[data-tone="capital"] .node.root text,[data-tone="capital"] .node.root text.meta{fill:var(--accent-text)}
+[data-tone="capital"] .node .tg text,[data-tone="capital"] .node.hint .tg text{fill:var(--c)}
+[data-tone="capital"] .node.root .tg text{fill:var(--accent)}
+[data-tone="capital"] .node .att text,[data-tone="capital"] .node .mk path{fill:var(--text)}
+[data-tone="capital"] .node .mk.done path{fill:none}
+[data-tone="capital"] .node .shape{fill:var(--c)}
+[data-tone="capital"] .node.root .shape{fill:var(--accent)}
+[data-tone="capital"] .node .att rect{fill:var(--surface)}
+[data-tone="capital"] .node .pb{fill:var(--ink);opacity:.28}
+[data-tone="capital"] .node .pf{fill:var(--ink)}
+[data-tone="capital"] .node.sel rect.bx{stroke:var(--focus);stroke-width:3;stroke-dasharray:6 4}
+[data-tone="capital"] .node:focus-visible rect.bx{stroke:var(--focus);stroke-width:4}
+[data-tone="capital"] .node .deco{pointer-events:visiblePainted}
+[data-tone="capital"] .node{transition:opacity .25s,filter .2s}
+[data-tone="capital"] .node:hover{filter:brightness(1.1) drop-shadow(0 0 9px var(--c))}
+[data-tone="capital"] .top .title{background:var(--surface)}
+[data-tone="capital"] .edge{stroke-width:3}
+[data-tone="market"]{--bg:#04140f;--surface:#0a2a20;--text:#eafff5;--muted:#a5d8c4;--line:#1c5c46;--grid:#0d3327;--accent:#00e676;--accent-text:#02150c;--accent-soft:#10402f;--b1:#2ee6a0;--b2:#37c8ff;--b3:#ffd21f;--b4:#b99bff;--b5:#ff7083;--b6:#ff9f43;--err:#ff9a9a;--focus:#ffffff;--shadow:0 0 14px rgba(0,230,118,.35);--ink:#03150e;--font:'Golos Text',system-ui,sans-serif;--head:'Unbounded','Golos Text',sans-serif;color-scheme:dark}
+[data-tone="market"] .node rect.bx,[data-tone="market"] .node.root rect.bx,[data-tone="market"] .node:not(.root) rect.bx{fill:transparent;stroke:transparent}
+[data-tone="market"] .node text,[data-tone="market"] .node text.body,[data-tone="market"] .node text.meta,[data-tone="market"] .node.hint text,[data-tone="market"] .node.late text.meta{fill:var(--ink)}
+[data-tone="market"] .node.root text,[data-tone="market"] .node.root text.meta{fill:var(--accent-text)}
+[data-tone="market"] .node .tg text,[data-tone="market"] .node.hint .tg text{fill:var(--c)}
+[data-tone="market"] .node.root .tg text{fill:var(--accent)}
+[data-tone="market"] .node .att text,[data-tone="market"] .node .mk path{fill:var(--text)}
+[data-tone="market"] .node .mk.done path{fill:none}
+[data-tone="market"] .node .shape{fill:var(--c)}
+[data-tone="market"] .node.root .shape{fill:var(--accent)}
+[data-tone="market"] .node .att rect{fill:var(--surface)}
+[data-tone="market"] .node .pb{fill:var(--ink);opacity:.28}
+[data-tone="market"] .node .pf{fill:var(--ink)}
+[data-tone="market"] .node.sel rect.bx{stroke:var(--focus);stroke-width:3;stroke-dasharray:6 4}
+[data-tone="market"] .node:focus-visible rect.bx{stroke:var(--focus);stroke-width:4}
+[data-tone="market"] .node .deco{pointer-events:visiblePainted}
+[data-tone="market"] .node{transition:opacity .25s,filter .2s}
+[data-tone="market"] .node:hover{filter:brightness(1.1) drop-shadow(0 0 9px var(--c))}
+[data-tone="market"] .top .title{background:var(--surface)}
+[data-tone="market"] .edge{stroke-width:3}
+[data-tone="stats"]{--bg:#f4f7ff;--surface:#ffffff;--text:#0c1740;--muted:#47527a;--line:#c3cde8;--grid:#dbe3f8;--accent:#1546ff;--accent-text:#ffffff;--accent-soft:#e3e9ff;--b1:#1546ff;--b2:#008a57;--b3:#d94800;--b4:#7a1fd0;--b5:#d6006c;--b6:#007c92;--err:#b42318;--focus:#ff5a00;--shadow:0 6px 18px rgba(20,40,120,.16);--ink:#0c1740;--font:'Golos Text',system-ui,sans-serif;--head:'Unbounded','Golos Text',sans-serif;color-scheme:light}
+[data-tone="stats"] .node rect.bx,[data-tone="stats"] .node.root rect.bx,[data-tone="stats"] .node:not(.root) rect.bx{fill:transparent;stroke:transparent}
+[data-tone="stats"] .node text,[data-tone="stats"] .node text.body,[data-tone="stats"] .node text.meta,[data-tone="stats"] .node.hint text,[data-tone="stats"] .node.late text.meta{fill:var(--ink)}
+[data-tone="stats"] .node.root text,[data-tone="stats"] .node.root text.meta{fill:var(--accent-text)}
+[data-tone="stats"] .node .tg text,[data-tone="stats"] .node.hint .tg text{fill:var(--c)}
+[data-tone="stats"] .node.root .tg text{fill:var(--accent)}
+[data-tone="stats"] .node .att text,[data-tone="stats"] .node .mk path{fill:var(--text)}
+[data-tone="stats"] .node .mk.done path{fill:none}
+[data-tone="stats"] .node .shape{fill:var(--c)}
+[data-tone="stats"] .node.root .shape{fill:var(--accent)}
+[data-tone="stats"] .node .att rect{fill:var(--surface)}
+[data-tone="stats"] .node .pb{fill:var(--ink);opacity:.28}
+[data-tone="stats"] .node .pf{fill:var(--ink)}
+[data-tone="stats"] .node.sel rect.bx{stroke:var(--focus);stroke-width:3;stroke-dasharray:6 4}
+[data-tone="stats"] .node:focus-visible rect.bx{stroke:var(--focus);stroke-width:4}
+[data-tone="stats"] .node .deco{pointer-events:visiblePainted}
+[data-tone="stats"] .node{transition:opacity .25s,filter .2s}
+[data-tone="stats"] .node:hover{filter:brightness(1.1) drop-shadow(0 0 9px var(--c))}
+[data-tone="stats"] .top .title{background:var(--surface)}
+[data-tone="stats"] .edge{stroke-width:3}
+
+/* Капитал */
+[data-tone="capital"] .node .shape{stroke:#ffc400;stroke-width:1.25}
+[data-tone="capital"] .node .fold{fill:#fff;opacity:.45}
+[data-tone="capital"] .node .spine{fill:#ffc400}
+[data-tone="capital"] .node.root .spine{fill:#fff3c0}
+[data-tone="capital"] .node .deco{filter:drop-shadow(0 7px 7px rgba(0,8,35,.55))}
+[data-tone="capital"] #canvas{background-image:linear-gradient(115deg,transparent 42%,rgba(255,196,0,.14) 50%,transparent 58%),radial-gradient(ellipse at 85% 10%,rgba(10,108,255,.55),transparent 55%),linear-gradient(160deg,#08307a,#041640);background-size:300% 100%,100% 100%,100% 100%;background-attachment:scroll;animation:wow-sheen 10s linear infinite}
+[data-tone="capital"] .btn,[data-tone="capital"] .title{border-radius:4px}
+[data-tone="capital"] .top{border-bottom:3px solid #ffc400}
+[data-tone="capital"] .btn:not(.sec):not(.danger){background:linear-gradient(#ffdc55,#ffb300);border-color:transparent}
+
+/* Биржа */
+[data-tone="market"] .node .hi{fill:none;stroke:#fff;stroke-width:2;opacity:.6}
+[data-tone="market"] .node .deco{filter:drop-shadow(0 0 7px var(--c))}
+[data-tone="market"] #canvas{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 32px;background-attachment:scroll}
+[data-tone="market"] .btn,[data-tone="market"] .title{border-radius:2px}
+[data-tone="market"] .top,[data-tone="market"] .bar{border-color:#00e676}
+
+/* Статистика */
+[data-tone="stats"] .node .shape,[data-tone="stats"] .node.root .shape{fill:#fff;stroke:var(--c);stroke-width:1.5}
+[data-tone="stats"] .node .band{fill:var(--c)}
+[data-tone="stats"] .node.root .shape{fill:var(--accent)}
+[data-tone="stats"] .node.root .band{fill:#ff5a00}
+[data-tone="stats"] .node .axis{fill:none;stroke:var(--c);stroke-width:1;opacity:.45}
+[data-tone="stats"] .node.root .axis{stroke:#fff}
+[data-tone="stats"] .node .deco{filter:drop-shadow(0 5px 7px rgba(20,40,120,.22))}
+[data-tone="stats"] #canvas{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;background-attachment:scroll}
+[data-tone="stats"] .btn,[data-tone="stats"] .title{border-radius:6px}
+[data-tone="stats"] .top{border-bottom:3px solid #1546ff}

@@ -463,7 +463,11 @@ var TONES = [
   { id: 'glass', name: 'Витраж', scheme: 'dark', line: 'elbow', font: '"Golos Text",', sm: ['#ff3b30', '#ffd000', '#3d8bff'] },
   { id: 'tropics', name: 'Тропики', scheme: 'dark', line: 'curve', font: '"Golos Text",', sm: ['#00605f', '#ff6a3d', '#a8e10c'] },
   { id: 'lava', name: 'Лава', scheme: 'dark', line: 'curve', font: '"Golos Text",', sm: ['#3a0610', '#ff3d1f', '#ffb300'] },
-  { id: 'pop', name: 'Поп-арт', scheme: 'light', line: 'elbow', font: '"Golos Text",', sm: ['#ffd500', '#d6006c', '#0047ab'] }
+  { id: 'pop', name: 'Поп-арт', scheme: 'light', line: 'elbow', font: '"Golos Text",', sm: ['#ffd500', '#d6006c', '#0047ab'] },
+  // деловые: бизнес, экономика, статистика
+  { id: 'capital', name: 'Капитал', scheme: 'dark', line: 'elbow', font: '"Golos Text",', sm: ['#06245c', '#ffc400', '#0a6cff'] },
+  { id: 'market', name: 'Биржа', scheme: 'dark', line: 'elbow', font: '"Golos Text",', sm: ['#04140f', '#00e676', '#ff3d57'] },
+  { id: 'stats', name: 'Статистика', scheme: 'light', line: 'elbow', font: '"Golos Text",', sm: ['#f4f7ff', '#1546ff', '#ff5a00'] }
 ];
 var tone = TONES[0];
 function fontFamily() { return (tone.id ? tone.font : skin === 'metro' ? '"Golos Text",' : '') + SYS; }

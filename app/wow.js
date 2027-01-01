@@ -40,6 +40,22 @@ var SHAPES = {
   pop: function (w, h) {
     return [el('rect', { 'class': 'drop', x: 6, y: 6, width: w, height: h, rx: 7 }), el('rect', { 'class': 'shape', x: 0, y: 0, width: w, height: h, rx: 7 }),
       el('rect', { 'class': 'hi', x: 3, y: 3, width: Math.max(0, w - 6), height: Math.max(0, h - 6), rx: 5 })];
+  },
+  // деловая папка: загнутый угол и золотой корешок
+  capital: function (w, h) {
+    var c = Math.min(14, h / 3);
+    return [poly('shape', [[0, 0], [w - c, 0], [w, c], [w, h], [0, h]]), poly('fold', [[w - c, 0], [w, c], [w - c, c]]),
+      el('rect', { 'class': 'spine', x: -3, y: 0, width: 7, height: h })];
+  },
+  // стрелка цепочки создания стоимости
+  market: function (w, h) {
+    var k = Math.min(13, h / 3), m = h / 2;
+    return [poly('shape', [[-6, 0], [w, 0], [w + k, m], [w, h], [-6, h], [1, m]]), path('hi', 'M-3 1.5H' + (w - 1))];
+  },
+  // карточка отчёта: белый лист с цветной шапкой и осью слева
+  stats: function (w, h) {
+    return [el('rect', { 'class': 'shape', x: 0, y: -3, width: w, height: h + 3, rx: 4 }), el('rect', { 'class': 'band', x: 0, y: -3, width: w, height: 7, rx: 3 }),
+      path('axis', 'M6 9V' + (h - 4) + 'H' + (w - 6))];
   }
 };
 function decor(svg) {
@@ -60,7 +76,10 @@ var KINDS = {
   glass: { n: 22, colors: ['#ff3b30', '#ffd000', '#3d8bff'] },
   tropics: { n: 40, colors: ['#ffd60a', '#a8ff3e', '#ff9f1c'] },
   lava: { n: 60, colors: ['#ffb300', '#ff5a00', '#ff1f3d'] },
-  pop: { n: 34, colors: ['#d6006c', '#0047ab', '#6a0dad', '#c1121f', '#00704a'] }
+  pop: { n: 34, colors: ['#d6006c', '#0047ab', '#6a0dad', '#c1121f', '#00704a'] },
+  capital: { n: 26, colors: ['#ffc400', '#ffe27a', '#ff9d00'] },
+  market: { n: 46, colors: ['#00e676', '#ff3d57'] },
+  stats: { n: 40, colors: ['#1546ff', '#ff5a00', '#00a86b', '#d6006c'] }
 };
 var cv = document.createElement('canvas'), x = cv.getContext('2d');
 cv.id = 'wowFx'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
@@ -71,7 +90,7 @@ function kind() { return KINDS[root.getAttribute('data-tone')]; }
 function still() { return matchMedia('(prefers-reduced-motion:reduce)').matches; }
 function rnd(a, b) { return a + Math.random() * (b - a); }
 function spawn(k, i) {
-  return { x: rnd(0, W), y: rnd(0, H), r: rnd(2, 6), p: rnd(0, 6.28), s: rnd(.4, 1.4), c: k.colors[i % k.colors.length] };
+  return { i: i, x: rnd(0, W), y: rnd(0, H), r: rnd(2, 6), p: rnd(0, 6.28), s: rnd(.4, 1.4), c: k.colors[i % k.colors.length] };
 }
 function star(px, py, r) {
   x.beginPath(); x.moveTo(px, py - r);
@@ -103,6 +122,28 @@ var DRAW = {
     q.y += q.s * 26 * dt; q.x += Math.sin(t * q.s + q.p) * 14 * dt; if (q.y > H + 12) { q.y = -12; q.x = rnd(0, W); }
     x.globalAlpha = .75; x.save(); x.translate(q.x, q.y); x.rotate(t * q.s * 2 + q.p);
     x.fillRect(-q.r, -q.r * .5, q.r * 2, q.r * Math.abs(Math.sin(t * 3 * q.s + q.p)) + 1); x.restore();
+  },
+  // монеты поднимаются и крутятся
+  capital: function (q, t, dt) {
+    q.y -= q.s * 22 * dt; if (q.y < -14) { q.y = H + 14; q.x = rnd(0, W); }
+    var r = q.r + 3, wide = Math.max(1, r * Math.abs(Math.cos(t * 2 * q.s + q.p)));
+    x.globalAlpha = .55; x.beginPath(); x.ellipse(q.x, q.y, wide, r, 0, 0, 6.29); x.fill();
+    x.strokeStyle = '#7a4b00'; x.lineWidth = 1; x.beginPath(); x.ellipse(q.x, q.y, wide * .6, r * .6, 0, 0, 6.29); x.stroke();
+  },
+  // бегущие свечи внизу холста: это украшение, а не котировки
+  market: function (q, t) {
+    var step = (W + 20) / parts.length, px = ((q.i * step - t * 22) % (W + 20) + W + 20) % (W + 20) - 10;
+    var wave = function (i) { return Math.sin(i * .37) * .6 + Math.sin(i * 1.13) * .4; };
+    var a = H - 55 - wave(q.i) * 30, b = H - 55 - wave(q.i + 1) * 30;
+    x.fillStyle = b < a ? '#00e676' : '#ff3d57'; x.globalAlpha = .45;
+    x.fillRect(px - .5, Math.min(a, b) - 8, 1, Math.abs(a - b) + 16); x.fillRect(px - 4, Math.min(a, b), 8, Math.abs(a - b) + 2);
+  },
+  // гистограмма по форме колокола «дышит» внизу холста
+  stats: function (q, t) {
+    var n = parts.length, z = (q.i + .5) / n * 6 - 3, step = W / n;
+    var h = Math.exp(-z * z / 2) * Math.min(110, H * .3) * (.9 + .1 * Math.sin(t * 1.6 + q.i * .5));
+    x.fillStyle = '#1546ff'; x.globalAlpha = .2; x.fillRect(q.i * step + 1, H - h, step - 2, h);
+    x.fillStyle = q.c; x.globalAlpha = .8; dot(q.i * step + step / 2, H - h - 7 - Math.sin(t * q.s + q.p) * 4, 2.2);
   }
 };
 function frame(now) {
@@ -121,6 +162,11 @@ function frame(now) {
   x.clearRect(0, 0, W, H);
   var paint = DRAW[root.getAttribute('data-tone')];
   parts.forEach(function (q) { x.fillStyle = q.c; paint(q, t, dt); });
+  // графики фона не должны лежать поверх текста: вырезаем места блоков
+  var tn = root.getAttribute('data-tone');
+  if (tn === 'market' || tn === 'stats') stage.querySelectorAll('.node rect.bx').forEach(function (bx) {
+    var b = bx.getBoundingClientRect(); x.clearRect(b.left - r.left - 3, b.top - r.top - 4, b.width + 6, b.height + 7);
+  });
   sparks = sparks.filter(function (s) {
     s.life -= dt * 1.3; if (s.life <= 0) return false;
     s.vy += 260 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
