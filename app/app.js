@@ -467,7 +467,13 @@ var TONES = [
   // деловые: бизнес, экономика, статистика
   { id: 'capital', name: 'Капитал', scheme: 'dark', line: 'elbow', font: '"Golos Text",', sm: ['#06245c', '#ffc400', '#0a6cff'] },
   { id: 'market', name: 'Биржа', scheme: 'dark', line: 'elbow', font: '"Golos Text",', sm: ['#04140f', '#00e676', '#ff3d57'] },
-  { id: 'stats', name: 'Статистика', scheme: 'light', line: 'elbow', font: '"Golos Text",', sm: ['#f4f7ff', '#1546ff', '#ff5a00'] }
+  { id: 'stats', name: 'Статистика', scheme: 'light', line: 'elbow', font: '"Golos Text",', sm: ['#f4f7ff', '#1546ff', '#ff5a00'] },
+  // двухцветные: фон и один второй цвет
+  { id: 'ink', name: 'Чернила', scheme: 'light', line: 'curve', font: 'Georgia,"Times New Roman",', sm: ['#f5eeda', '#15224a'] },
+  { id: 'cherry', name: 'Вишня', scheme: 'light', line: 'curve', font: '"Golos Text",', sm: ['#ffe6ea', '#8c0f36'] },
+  { id: 'lime', name: 'Графит и лайм', scheme: 'dark', line: 'elbow', font: '"Golos Text",', sm: ['#16181d', '#c8f53c'] },
+  { id: 'emerald', name: 'Изумруд и персик', scheme: 'dark', line: 'curve', font: '"Golos Text",', sm: ['#0c3a33', '#ffc9a3'] },
+  { id: 'cobalt', name: 'Кобальт и лимон', scheme: 'dark', line: 'straight', font: '"Golos Text",', sm: ['#1a2fa8', '#ffe866'] }
 ];
 var tone = TONES[0];
 function fontFamily() { return (tone.id ? tone.font : skin === 'metro' ? '"Golos Text",' : '') + SYS; }
